@@ -217,6 +217,37 @@ describe("OpenAIResponsesProtocol", () => {
     });
   });
 
+  describe("temperature", () => {
+    const withTemperature = (modelId: string, modelFeatures: ModelFeature[] = []): CompleteChatRequest => ({
+      ...baseRequest,
+      modelId,
+      modelFeatures,
+      settings: { maxTokens: 2048, temperature: 0.7 },
+    });
+
+    // the API answers 400 "Unsupported parameter: 'temperature' is not supported with this model"
+    it.each(["o3", "o3-pro", "o1", "o4-mini", "gpt-5", "gpt-5.4", "gpt-6.2-astra", "gpt-6.1-terra"])(
+      "never sends a temperature to the reasoning model %s",
+      async modelId => {
+        getMockCreate(protocol).mockResolvedValue(emptyResponse);
+
+        await protocol.completeChat(withTemperature(modelId, [ModelFeature.REASONING]), messages);
+
+        const [params] = getMockCreate(protocol).mock.calls[0];
+        expect(params).not.toHaveProperty("temperature");
+      }
+    );
+
+    it("keeps the chat temperature for a regular model", async () => {
+      getMockCreate(protocol).mockResolvedValue(emptyResponse);
+
+      await protocol.completeChat(withTemperature("gpt-4.1"), messages);
+
+      const [params] = getMockCreate(protocol).mock.calls[0];
+      expect(params.temperature).toBe(0.7);
+    });
+  });
+
   describe("streaming without content", () => {
     it("explains an answer cut off by the output budget", async () => {
       getMockCreate(protocol).mockResolvedValue(

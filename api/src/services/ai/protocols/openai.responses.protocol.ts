@@ -25,7 +25,11 @@ import { OpenAIProtocolBase, OpenAIProtocolOptions, RETRY_COUNT, RETRY_TIMEOUT_M
 import { MCP_DEFAULT_API_KEY_HEADER } from "@/entities/MCPServer";
 import { globalConfig } from "@/global-config";
 import { IMAGE_BASE64_TPL, IMAGE_MARKDOWN_TPL } from "@/config/ai/templates";
-import { OPENAI_MODELS_REJECT_NO_REASONING, OPENAI_MODELS_WITHOUT_MINIMAL_REASONING } from "@/config/ai/openai";
+import {
+  OPENAI_MODELS_REJECT_NO_REASONING,
+  OPENAI_MODELS_WITHOUT_MINIMAL_REASONING,
+  supportsOpenAITemperature,
+} from "@/config/ai/openai";
 import { ATTACHMENT_NOT_SUPPORTED } from "@/config/ai/prompts";
 import { sanitizeSurrogates } from "@/utils/format";
 import { isTextualMime } from "@/utils/file";
@@ -328,11 +332,7 @@ export class OpenAIResponsesProtocol extends OpenAIProtocolBase {
       params.tools = tools;
     }
 
-    if (modelId.startsWith("o1") || modelId.startsWith("o4")) {
-      delete params.temperature;
-    } else if (modelId.startsWith("gpt-4o")) {
-      delete params.temperature;
-    } else if (modelId.startsWith("gpt-5")) {
+    if (!supportsOpenAITemperature(modelId)) {
       delete params.temperature;
     }
 

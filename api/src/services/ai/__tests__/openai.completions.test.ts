@@ -114,6 +114,35 @@ describe("OpenAICompletionsProtocol", () => {
     getMockCreate(protocol).mockReset();
   });
 
+  describe("temperature", () => {
+    const reply = {
+      choices: [{ index: 0, message: { role: "assistant", content: "ok" }, finish_reason: "stop" }],
+      usage: { prompt_tokens: 10, completion_tokens: 5 },
+    };
+
+    // reasoning models take only their default temperature: the API rejects the parameter outright
+    it.each(["o3", "o3-mini", "o1", "o4-mini", "gpt-5", "gpt-5-mini", "gpt-6.1-terra"])(
+      "never sends a temperature to the reasoning model %s",
+      async modelId => {
+        getMockCreate(protocol).mockResolvedValue(reply);
+
+        await protocol.completeChat({ ...request, modelId, settings: { maxTokens: 2048, temperature: 0.7 } }, messages);
+
+        const [params] = getMockCreate(protocol).mock.calls[0];
+        expect(params).not.toHaveProperty("temperature");
+      }
+    );
+
+    it("keeps the chat temperature for a regular model", async () => {
+      getMockCreate(protocol).mockResolvedValue(reply);
+
+      await protocol.completeChat({ ...request, settings: { maxTokens: 2048, temperature: 0.7 } }, messages);
+
+      const [params] = getMockCreate(protocol).mock.calls[0];
+      expect(params.temperature).toBe(0.7);
+    });
+  });
+
   describe("attachments", () => {
     it("sends a note instead of the image when the model cannot read one", async () => {
       getMockCreate(protocol).mockResolvedValue({
