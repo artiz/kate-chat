@@ -1,4 +1,4 @@
-import { ApiProvider, MessageRole, ModelType, CredentialSourceType } from "../../../types/api";
+import { ApiProvider, MessageRole, ModelType, CredentialSourceType, ModelFeature, ToolType } from "../../../types/api";
 import { CompleteChatRequest, ModelMessage } from "../../../types/ai.types";
 
 jest.mock("../tools/mcp.client", () => ({
@@ -227,6 +227,71 @@ describe("OpenAIApiProvider", () => {
       const models = await provider.getModels([ModelType.CHAT], "ENVIRONMENT" as CredentialSourceType);
       expect(models["gpt-4o"]).toBeDefined();
       expect(models["text-embedding-ada-002"]).toBeUndefined();
+    });
+
+    it("knows the GPT-6 family: Responses API, 922k input tokens, reasoning, vision and the built-in tools", async () => {
+      const provider = new OpenAIApiProvider(baseConnection as any);
+      const mockOpenAI = getMockOpenAI(provider);
+      const ids = [
+        "gpt-6.2-astra",
+        "gpt-6.2-astra-healthcare",
+        "gpt-6.2-sol",
+        "gpt-6.1-sol",
+        "gpt-6.1-sol-healthcare",
+        "gpt-6.1-terra",
+      ];
+      (mockOpenAI.models.list as jest.Mock).mockResolvedValue({
+        data: ids.map(id => ({ id, object: "model", created: 0, owned_by: "openai" })),
+      });
+
+      const models = await provider.getModels(
+        [ModelType.CHAT, ModelType.IMAGE_GENERATION],
+        "ENVIRONMENT" as CredentialSourceType
+      );
+
+      for (const id of ids) {
+        expect(models[id]).toBeDefined();
+        expect(models[id].maxInputTokens).toBe(922_000);
+        expect(models[id].imageInput).toBe(true);
+        expect(models[id].features).toEqual(
+          expect.arrayContaining([ModelFeature.REASONING, ModelFeature.REQUEST_CANCELLATION, ModelFeature.FILES_INPUT])
+        );
+        expect(models[id].tools).toEqual(
+          expect.arrayContaining([
+            ToolType.WEB_SEARCH,
+            ToolType.MCP,
+            ToolType.CODE_INTERPRETER,
+            ToolType.IMAGE_GENERATION,
+          ])
+        );
+      }
+      expect(models["gpt-6.1-sol-healthcare"].name).toBe("GPT 6.1 Sol Healthcare");
+    });
+
+    it("lists the current image models and leaves out the ones OpenAI shut down", async () => {
+      const provider = new OpenAIApiProvider(baseConnection as any);
+      const mockOpenAI = getMockOpenAI(provider);
+      (mockOpenAI.models.list as jest.Mock).mockResolvedValue({
+        data: [
+          "gpt-image-1",
+          "gpt-image-1.5",
+          "chatgpt-image-latest",
+          "gpt-image-2.6-sunburst",
+          "gpt-image-2.5-flare",
+        ].map(id => ({ id, object: "model", created: 0, owned_by: "openai" })),
+      });
+
+      const models = await provider.getModels(
+        [ModelType.CHAT, ModelType.IMAGE_GENERATION],
+        "ENVIRONMENT" as CredentialSourceType
+      );
+
+      expect(
+        Object.keys(models)
+          .filter(id => id.includes("image"))
+          .sort()
+      ).toEqual(["gpt-image-2.5-flare", "gpt-image-2.6-sunburst"]);
+      expect(models["gpt-image-2.6-sunburst"].type).toBe(ModelType.IMAGE_GENERATION);
     });
   });
 

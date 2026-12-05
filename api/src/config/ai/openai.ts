@@ -1,6 +1,9 @@
 // OpenAI Configuration
 
+// prefixes: "gpt-6" covers the whole GPT-6 family (gpt-6-luna, gpt-6.1-terra, gpt-6.1-sol, gpt-6.2-sol,
+// gpt-6.2-astra and the -healthcare variants), see https://developers.openai.com/api/docs/models
 export const OPENAI_MODELS_SUPPORT_RESPONSES_API = [
+  "gpt-6",
   "gpt-5",
   "gpt-5-mini",
   "gpt-5-nano",
@@ -19,6 +22,7 @@ export const OPENAI_MODELS_SUPPORT_RESPONSES_API = [
 ];
 
 export const OPENAI_MODELS_SUPPORT_IMAGES_INPUT = [
+  "gpt-6",
   "gpt-5",
   "gpt-5-mini",
   "gpt-5-nano",
@@ -36,10 +40,36 @@ export const OPENAI_MODELS_SUPPORT_IMAGES_INPUT = [
   "gpt-image",
 ];
 
-export const OPENAI_MODELS_SUPPORT_REASONING = ["gpt-5", "o1", "o3", "o4"];
-export const OPENAI_MODELS_SUPPORT_TOOL_CODE_INTERPRETER = ["gpt-5.2", "gpt-5.1", "gpt-4.1", "gpt-4o", "gpt-4o-mini"];
+export const OPENAI_MODELS_SUPPORT_REASONING = ["gpt-6", "gpt-5", "o1", "o3", "o4"];
+
+/**
+ * Reasoning models whose `reasoning.effort` has no `none`: the API rejects it on GPT-6.2 Astra, GPT-6.2 Sol
+ * and GPT-6.1 Sol (their effort scale is low | medium | high | xhigh | max), while GPT-6.1 Terra and GPT-6 Luna
+ * take `none`. No GPT-6 model knows `minimal` (a GPT-5 level), see OPENAI_MODELS_WITHOUT_MINIMAL_REASONING.
+ */
+export const OPENAI_MODELS_REJECT_NO_REASONING = ["gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-sol"];
+
+// reasoning models whose effort scale starts at `low`: `minimal` is rejected
+export const OPENAI_MODELS_WITHOUT_MINIMAL_REASONING = ["gpt-6"];
+
+// exact model IDs (the GPT-6 pages list code_interpreter among the Responses API tools of every model)
+export const OPENAI_MODELS_SUPPORT_TOOL_CODE_INTERPRETER = [
+  "gpt-6.2-astra",
+  "gpt-6.2-astra-healthcare",
+  "gpt-6.2-sol",
+  "gpt-6.1-sol",
+  "gpt-6.1-sol-healthcare",
+  "gpt-6.1-terra",
+  "gpt-6-luna",
+  "gpt-5.2",
+  "gpt-5.1",
+  "gpt-4.1",
+  "gpt-4o",
+  "gpt-4o-mini",
+];
 
 export const OPENAI_MODELS_SUPPORT_TOOL_IMAGE_GENERATION = [
+  "gpt-6",
   "gpt-4o",
   "gpt-4o-mini",
   "gpt-4.1",
@@ -57,6 +87,53 @@ export const OPENAI_MODELS_SUPPORT_TOOL_IMAGE_GENERATION = [
  * deprecated", so the models list leaves each out from its shutdown date on (see isDeprecatedOpenAIModel).
  */
 export const OPENAI_DEPRECATED_MODELS: Record<string, string> = {
+  // --- announced (shutdown ahead as of 2026-12-05) ---
+  // the alias, with gpt-5-2025-08-07; gpt-5-mini / gpt-5-nano / gpt-5-pro are their own entries
+  "gpt-5": "2026-12-11",
+  "gpt-5-mini": "2026-12-11",
+  "gpt-5-nano": "2026-12-11",
+  "gpt-5-pro": "2026-12-11",
+  o3: "2026-12-11",
+  "o3-pro": "2026-12-11",
+  "tts-1-hd": "2027-01-06",
+  "gpt-4o-mini-tts": "2027-01-06",
+  // the aliases, with gpt-4o-2024-08-06 / gpt-4o-2024-11-20 / gpt-4o-mini-2024-07-18 / gpt-4.1-2025-04-14 /
+  // gpt-4.1-mini-2025-04-14
+  "gpt-4o": "2027-01-14",
+  "gpt-4o-mini": "2027-01-14",
+  "gpt-4.1": "2027-01-14",
+  "gpt-4.1-mini": "2027-01-14",
+  "gpt-realtime": "2027-01-20",
+  "gpt-realtime-mini": "2027-01-20",
+  "gpt-audio": "2027-01-20",
+  "gpt-audio-mini": "2027-01-20",
+  "gpt-4o-realtime": "2027-01-20",
+  "gpt-4o-mini-realtime": "2027-01-20",
+  "gpt-4o-mini-audio": "2027-01-20",
+  "gpt-4o-mini-transcribe-2025-03-20": "2027-01-20",
+  "gpt-5.5-cyber-preview": "2027-02-01",
+  // with gpt-image-2-2026-04-21; replaced by gpt-image-2.6-sunburst / gpt-image-2.6-flare
+  "gpt-image-2": "2027-02-10",
+  "whisper-1": "2027-02-26",
+  "gpt-4o-transcribe": "2027-02-26",
+  "gpt-4o-mini-transcribe": "2027-02-26",
+  "gpt-4o-transcribe-diarize": "2027-02-26",
+  "gpt-5.3-codex": "2027-04-01",
+  "gpt-5.4-nano": "2027-04-01",
+  "gpt-5.1": "2027-04-01",
+  "gpt-realtime-2": "2027-06-01",
+  "gpt-live-1": "2027-06-01",
+  // --- shut down ---
+  // replaced by gpt-image-2.6-sunburst / gpt-image-2.6-flare
+  "gpt-image-1-mini": "2026-12-01",
+  "gpt-image-1.5": "2026-12-01",
+  "chatgpt-image-latest": "2026-12-01",
+  "o3-mini": "2026-10-23",
+  "o4-mini": "2026-10-23",
+  "gpt-4.1-nano": "2026-10-23",
+  "gpt-5.4-cyber": "2026-10-01",
+  "sora-2": "2026-09-24",
+  "sora-2-pro": "2026-09-24",
   "babbage-002": "2026-09-28",
   "davinci-002": "2026-09-28",
   "gpt-3.5-turbo-instruct": "2026-09-28",
@@ -71,12 +148,22 @@ export const OPENAI_DEPRECATED_MODELS: Record<string, string> = {
   "gpt-4o-2024-05-13": "2026-10-23",
   "chatgpt-4o-latest": "2026-02-17",
   "gpt-4o-audio-preview": "2026-05-07",
+  "gpt-4o-mini-audio-preview": "2026-05-07",
   "gpt-4o-realtime-preview": "2026-05-07",
+  "gpt-4o-mini-realtime-preview": "2026-05-07",
   "gpt-4o-search-preview": "2026-07-23",
   "gpt-4o-mini-search-preview": "2026-07-23",
   "gpt-5-chat-latest": "2026-07-23",
   "gpt-5.1-chat-latest": "2026-07-23",
   "gpt-5.2-chat-latest": "2026-08-10",
+  "gpt-5.3-chat-latest": "2026-08-10",
+  "gpt-5-codex": "2026-07-23",
+  "gpt-5.1-codex": "2026-07-23",
+  "gpt-5.1-codex-max": "2026-07-23",
+  "gpt-5.1-codex-mini": "2026-07-23",
+  "gpt-5.2-codex": "2026-07-23",
+  "computer-use-preview": "2026-07-23",
+  "o4-mini-deep-research": "2026-07-23",
   "codex-mini-latest": "2026-02-12",
   o1: "2026-10-23",
   "o1-pro": "2026-10-23",
@@ -133,6 +220,8 @@ export const OPENAI_REALTIME_VOICES = [
 export const OPENAI_REALTIME_DEFAULT_VOICE = "shimmer";
 
 export const OPENAI_MODEL_MAX_INPUT_TOKENS: { [key: string]: number } = {
+  // every GPT-6 model page: 1,050,000 context window, 922,000 maximum input tokens, 128,000 max output
+  "gpt-6": 922_000,
   "gpt-5": 400_000,
   "gpt-4": 8192,
   "gpt-4-0314": 8192,
