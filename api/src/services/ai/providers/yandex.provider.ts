@@ -69,6 +69,9 @@ const YANDEX_MODELS_MAP = YANDEX_MODELS.reduce(
   {} as Record<string, YandexModel>
 );
 
+// Alice AI ART accepts prompts of at most 500 characters (AI Studio models reference)
+export const YANDEX_IMAGE_PROMPT_MAX_CHARS = 500;
+
 export class YandexApiProvider extends BaseApiProvider {
   private apiKey: string;
   private folderId: string;
@@ -153,106 +156,12 @@ export class YandexApiProvider extends BaseApiProvider {
   }
 
   /**
-   * Start an async Yandex Art generation and return the operation ID.
-   * Does NOT poll — use checkImageGeneration or pollImageGenerationResult to get the result.
+   * Alice AI ART (art://<folder>/aliceai-image-art-3.0) is served only by the OpenAI-compatible
+   * Images API: a synchronous call that returns the picture as Base64 (`data[0].b64_json`).
+   * The legacy YandexART operations API (foundationModels/v1/imageGenerationAsync +
+   * `yandex-art/latest`) answers every request with 403 "Access to model denied" since the
+   * model was retired, so no polling / requestId round-trip is left for Yandex images.
    */
-  async startAsyncImageGeneration(
-    inputRequest: CompleteChatRequest,
-    messages: ModelMessage[],
-    onProgress?: (token: string, status?: ChatResponseStatus, force?: boolean) => Promise<boolean | undefined>
-  ): Promise<string> {
-    if (!this.apiKey || !this.folderId) {
-      throw new Error("Yandex API key or Folder ID is not set.");
-    }
-
-    const { modelId } = inputRequest;
-    const modelUri = modelId.replace("{folder}", this.folderId);
-
-    const userMessages = messages.filter(msg => msg.role === MessageRole.USER);
-    if (!userMessages.length) {
-      throw new Error("No user prompt provided for image generation");
-    }
-
-    // Send placeholder image immediately for new requests
-    if (onProgress) {
-      await onProgress("", { status: ResponseStatus.CONTENT_GENERATION }, true);
-    }
-
-    const promptMessages = userMessages.map((msg, ndx) =>
-      Array.isArray(msg.body)
-        ? {
-            text: msg.body
-              .map(part => (part.contentType === "text" ? part.content : ""))
-              .join("\n")
-              .trim(),
-            weight: ndx === userMessages.length - 1 ? 1 : 0.5,
-          }
-        : {
-            text: msg.body,
-            weight: ndx === userMessages.length - 1 ? 1 : 0.5,
-          }
-    );
-
-    const url = `${globalConfig.yandex.fmApiUrl}/foundationModels/v1/imageGenerationAsync`;
-    const response = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: this.getAuthHeader(),
-        "x-folder-id": this.folderId,
-      },
-      body: JSON.stringify({
-        modelUri,
-        generationOptions: {
-          mimeType: "image/png",
-          aspectRatio: { widthRatio: 1, heightRatio: 1 },
-        },
-        messages: promptMessages,
-      }),
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`Yandex Art API error: ${response.status} ${response.statusText} - ${errorText}`);
-    }
-
-    const operation = (await response.json()) as { id: string };
-    return operation.id;
-  }
-
-  /**
-   * Check the status of a Yandex async operation once.
-   * Returns a ModelResponse when done, or null if still running.
-   * Throws on API error or generation failure.
-   */
-  async checkImageGeneration(operationId: string): Promise<ModelResponse | null> {
-    if (!this.apiKey) {
-      throw new Error("Yandex API key is not set.");
-    }
-
-    const opUrl = `${globalConfig.yandex.fmApiUrl}/operations/${operationId}`;
-    const opResponse = await fetch(opUrl, {
-      headers: { Authorization: this.getAuthHeader() },
-    });
-
-    if (!opResponse.ok) {
-      const errorText = await opResponse.text();
-      throw new Error(`Yandex Operations API error: ${opResponse.status} ${opResponse.statusText} - ${errorText}`);
-    }
-
-    const opData = (await opResponse.json()) as any;
-    if (!opData.done) {
-      return null; // still running
-    }
-    if (opData.error) {
-      throw new Error(`Yandex Art generation failed: ${opData.error.message} (${opData.error.code})`);
-    }
-
-    return {
-      images: [opData.response.image],
-    };
-  }
-
   private async generateImage(
     inputRequest: CompleteChatRequest,
     messages: ModelMessage[] = [],
@@ -262,46 +171,56 @@ export class YandexApiProvider extends BaseApiProvider {
       throw new Error("Yandex API key or Folder ID is not set.");
     }
 
-    // from polling queue
-    if (inputRequest.requestId) {
-      const result = await this.checkImageGeneration(inputRequest.requestId);
-      if (result) {
-        return {
-          ...result,
-          completed: true,
-        };
-      }
+    const { modelId } = inputRequest;
+    const modelUri = modelId.replace("{folder}", this.folderId);
 
-      // queued for generation but not ready yet
-      return {
-        metadata: { requestId: inputRequest.requestId },
-      };
+    // the Images API takes one prompt, not the weighted message list of the old YandexART API:
+    // the latest user message is the prompt, earlier turns are not sent
+    const lastUserMessage = [...messages].reverse().find(msg => msg.role === MessageRole.USER);
+    if (!lastUserMessage) {
+      throw new Error("No user prompt provided for image generation");
+    }
+    const prompt = (
+      Array.isArray(lastUserMessage.body)
+        ? lastUserMessage.body.map(part => (part.contentType === "text" ? part.content : "")).join("\n")
+        : lastUserMessage.body
+    ).trim();
+    if (!prompt) {
+      throw new Error("No user prompt provided for image generation");
+    }
+    if (prompt.length > YANDEX_IMAGE_PROMPT_MAX_CHARS) {
+      throw new Error(
+        `Image prompt is too long for ${modelUri}: ${prompt.length} characters, the limit is ${YANDEX_IMAGE_PROMPT_MAX_CHARS}.`
+      );
     }
 
-    const operationId = await this.startAsyncImageGeneration(inputRequest, messages, onProgress);
-    if (inputRequest.requestPolling) {
-      return {
-        metadata: { requestId: operationId },
-      };
+    // Send placeholder image immediately for new requests
+    if (onProgress) {
+      await onProgress("", { status: ResponseStatus.CONTENT_GENERATION }, true);
     }
 
-    return this.pollImageGenerationResult(operationId);
-  }
-
-  async pollImageGenerationResult(operationId: string): Promise<ModelResponse> {
-    const maxRetries = 30;
-    const retryDelayMs = 3000;
-
-    for (let i = 0; i < maxRetries; i++) {
-      await new Promise(resolve => setTimeout(resolve, retryDelayMs));
-
-      const result = await this.checkImageGeneration(operationId);
-      if (result) {
-        return result;
-      }
+    let response: OpenAI.Images.ImagesResponse;
+    try {
+      response = await this.protocol.api.images.generate(
+        {
+          model: modelUri,
+          prompt,
+          // the only size the Images API documents for Alice AI ART
+          size: "1024x1024",
+        },
+        // the Images API reads the folder from the OpenAI-Project header (the `project` client option)
+        { headers: { "OpenAI-Project": this.folderId } }
+      );
+    } catch (error) {
+      throw new Error(`Yandex Images API error: ${getErrorMessage(error)}`);
     }
 
-    throw new Error(`Image generation timed out after ${(maxRetries * retryDelayMs) / 1000} seconds`);
+    const images = (response.data || []).map(img => img.b64_json).filter(notEmpty);
+    if (!images.length) {
+      throw new Error("Yandex Images API returned no image data");
+    }
+
+    return { images };
   }
 
   async getInfo(checkConnection = false): Promise<ProviderInfo> {

@@ -1,4 +1,4 @@
-import { ApiProvider, MessageRole, ModelType, CredentialSourceType } from "../../../types/api";
+import { ApiProvider, MessageRole, ModelType, CredentialSourceType, ResponseStatus } from "../../../types/api";
 import { CompleteChatRequest, ModelMessage } from "../../../types/ai.types";
 
 jest.mock("../tools/mcp.client", () => ({
@@ -12,6 +12,7 @@ jest.mock("../../../services/mcp.service", () => ({}));
 jest.mock("openai", () => {
   const mockCreate = jest.fn();
   const mockCancel = jest.fn();
+  const mockImagesGenerate = jest.fn();
 
   return {
     __esModule: true,
@@ -28,6 +29,9 @@ jest.mock("openai", () => {
       },
       embeddings: {
         create: jest.fn(),
+      },
+      images: {
+        generate: mockImagesGenerate,
       },
       baseURL: "https://llm.api.cloud.yandex.net/v1",
     })),
@@ -142,7 +146,7 @@ describe("YandexApiProvider", () => {
 
       const request: CompleteChatRequest = {
         apiProvider: ApiProvider.YANDEX_AI,
-        modelId: "art://{folder}/yandex-art/latest",
+        modelId: "art://{folder}/aliceai-image-art-3.0",
         modelType: ModelType.IMAGE_GENERATION,
         settings: {},
       };
@@ -220,40 +224,119 @@ describe("YandexApiProvider", () => {
     });
   });
 
-  describe("checkImageGeneration", () => {
-    it("returns null when operation is not done", async () => {
-      const { fetch } = require("undici");
-      (fetch as jest.Mock).mockResolvedValue({
-        ok: true,
-        json: async () => ({ done: false }),
-      });
+  describe("generateImage (Alice AI ART over the OpenAI-compatible Images API)", () => {
+    const imageRequest: CompleteChatRequest = {
+      apiProvider: ApiProvider.YANDEX_AI,
+      modelId: "art://{folder}/aliceai-image-art-3.0",
+      modelType: ModelType.IMAGE_GENERATION,
+      settings: {},
+    };
+    const userMessages: ModelMessage[] = [
+      { role: MessageRole.USER, body: "a red car" } as ModelMessage,
+      { role: MessageRole.ASSISTANT, body: "img" } as ModelMessage,
+      { role: MessageRole.USER, body: "  a ginger cat in anime style  " } as ModelMessage,
+    ];
 
-      const provider = new YandexApiProvider(baseConnection as any);
-      const result = await provider.checkImageGeneration("op-123");
-      expect(result).toBeNull();
+    const imagesGenerate = () => {
+      const provider = new YandexApiProvider(baseConnection as any, undefined, imageRequest.modelId);
+      const generate = (provider as any).protocol.api.images.generate as jest.Mock;
+      return { provider, generate };
+    };
+
+    it("calls images.generate with the folder-resolved URI, the latest user prompt and the folder header", async () => {
+      const { provider, generate } = imagesGenerate();
+      generate.mockResolvedValue({ data: [{ b64_json: "base64image" }] });
+
+      const result = await provider.completeChat(imageRequest, userMessages);
+
+      expect(generate).toHaveBeenCalledWith(
+        {
+          model: "art://test-folder-id/aliceai-image-art-3.0",
+          prompt: "a ginger cat in anime style",
+          size: "1024x1024",
+        },
+        { headers: { "OpenAI-Project": "test-folder-id" } }
+      );
+      expect(result.images).toEqual(["base64image"]);
     });
 
-    it("returns ModelResponse with image when operation is done", async () => {
+    it("never calls the retired imageGenerationAsync operations API", async () => {
       const { fetch } = require("undici");
-      (fetch as jest.Mock).mockResolvedValue({
-        ok: true,
-        json: async () => ({ done: true, response: { image: "base64image" } }),
-      });
+      const { provider, generate } = imagesGenerate();
+      generate.mockResolvedValue({ data: [{ b64_json: "base64image" }] });
 
-      const provider = new YandexApiProvider(baseConnection as any);
-      const result = await provider.checkImageGeneration("op-123");
-      expect(result?.images).toEqual(["base64image"]);
+      await provider.completeChat(imageRequest, userMessages);
+
+      expect(fetch).not.toHaveBeenCalled();
     });
 
-    it("throws when operation failed", async () => {
-      const { fetch } = require("undici");
-      (fetch as jest.Mock).mockResolvedValue({
-        ok: true,
-        json: async () => ({ done: true, error: { message: "generation failed", code: 400 } }),
-      });
+    it("uses the text parts of a multipart user message as the prompt", async () => {
+      const { provider, generate } = imagesGenerate();
+      generate.mockResolvedValue({ data: [{ b64_json: "base64image" }] });
 
-      const provider = new YandexApiProvider(baseConnection as any);
-      await expect(provider.checkImageGeneration("op-123")).rejects.toThrow("generation failed");
+      await provider.completeChat(imageRequest, [
+        {
+          role: MessageRole.USER,
+          body: [
+            { contentType: "text", content: "a flower" },
+            { contentType: "image", content: "data:image/png;base64,xxx" },
+          ],
+        } as unknown as ModelMessage,
+      ]);
+
+      expect(generate.mock.calls[0][0].prompt).toBe("a flower");
+    });
+
+    it("reports progress with the content generation status before calling the API", async () => {
+      const { provider, generate } = imagesGenerate();
+      generate.mockResolvedValue({ data: [{ b64_json: "base64image" }] });
+      const callbacks = {
+        onStart: jest.fn(),
+        onProgress: jest.fn().mockResolvedValue(false),
+        onComplete: jest.fn(),
+        onError: jest.fn(),
+      };
+
+      await provider.streamChatCompletion(imageRequest, userMessages, callbacks as any);
+
+      expect(callbacks.onStart).toHaveBeenCalledWith({ status: ResponseStatus.CONTENT_GENERATION });
+      expect(callbacks.onProgress).toHaveBeenCalledWith("", { status: ResponseStatus.CONTENT_GENERATION }, true);
+      expect(callbacks.onComplete).toHaveBeenCalledWith({ images: ["base64image"] });
+      expect(callbacks.onError).not.toHaveBeenCalled();
+    });
+
+    it("rejects prompts over the 500-character limit without calling the API", async () => {
+      const { provider, generate } = imagesGenerate();
+
+      await expect(
+        provider.completeChat(imageRequest, [{ role: MessageRole.USER, body: "x".repeat(501) } as ModelMessage])
+      ).rejects.toThrow("Image prompt is too long");
+      expect(generate).not.toHaveBeenCalled();
+    });
+
+    it("throws when there is no user prompt", async () => {
+      const { provider, generate } = imagesGenerate();
+
+      await expect(
+        provider.completeChat(imageRequest, [{ role: MessageRole.ASSISTANT, body: "hi" } as ModelMessage])
+      ).rejects.toThrow("No user prompt provided");
+      expect(generate).not.toHaveBeenCalled();
+    });
+
+    it("wraps Images API errors", async () => {
+      const { provider, generate } = imagesGenerate();
+      generate.mockRejectedValue(new Error("403 Access to model denied"));
+
+      await expect(provider.completeChat(imageRequest, userMessages)).rejects.toThrow(
+        "Yandex Images API error: 403 Access to model denied"
+      );
+    });
+
+    it("throws when the API returns no image data", async () => {
+      const { provider, generate } = imagesGenerate();
+      generate.mockResolvedValue({ data: [{ url: "https://example.com/img.png" }] });
+
+      await expect(provider.completeChat(imageRequest, userMessages)).rejects.toThrow("returned no image data");
     });
   });
 });

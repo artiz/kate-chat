@@ -72,11 +72,15 @@ export const YANDEX_MODELS: YandexModel[] = [
     type: ModelType.EMBEDDING,
   },
   {
-    name: "YandexART",
+    // YandexART (art://{folder}/yandex-art/latest) was retired by AI Studio: the legacy
+    // imageGenerationAsync API now answers 403 "Access to model art://yandex-art/latest denied".
+    // Alice AI ART is its replacement and is served only by the OpenAI-compatible Images API
+    // (no /latest suffix in its URI). Prompts are limited to 500 characters.
+    name: "Alice AI ART",
     description:
-      "YandexART is a multimodal model from Yandex, designed to create images and visual content based on a text description.",
+      "Alice AI ART is a Yandex image generation model that creates images and visual content from a text description (up to 500 characters).",
     provider: "Yandex",
-    uri: `art://{folder}/yandex-art/latest`,
+    uri: `art://{folder}/aliceai-image-art-3.0`,
     maxInputTokens: 128_000,
     type: ModelType.IMAGE_GENERATION,
   },
