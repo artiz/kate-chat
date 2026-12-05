@@ -44,6 +44,7 @@ import {
   OPENAI_MODELS_SUPPORT_REASONING,
   OPENAI_MODELS_SUPPORT_TOOL_IMAGE_GENERATION,
   OPENAI_MODELS_SUPPORT_TOOL_CODE_INTERPRETER,
+  supportsOpenAITemperature,
 } from "@/config/ai/openai";
 import { YandexWebSearch } from "@/services/ai/tools/yandex.web_search";
 import { FileContentLoader } from "@/services/data";
@@ -365,7 +366,9 @@ export class OpenAIApiProvider extends BaseApiProvider {
           features.push(ModelFeature.FILES_INPUT);
         }
 
-        features.push(ModelFeature.TEMPERATURE);
+        if (supportsOpenAITemperature(model.id)) {
+          features.push(ModelFeature.TEMPERATURE);
+        }
 
         const maxInputTokens =
           OPENAI_MODEL_MAX_INPUT_TOKENS[model.id] ||

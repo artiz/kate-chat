@@ -43,6 +43,16 @@ export const OPENAI_MODELS_SUPPORT_IMAGES_INPUT = [
 export const OPENAI_MODELS_SUPPORT_REASONING = ["gpt-6", "gpt-5", "o1", "o3", "o4"];
 
 /**
+ * Models that refuse a `temperature`: every reasoning model (o-series, GPT-5, GPT-6) answers
+ * "Unsupported parameter: 'temperature' is not supported with this model" on both APIs, and the
+ * gpt-4o search previews reject it as well. Matched by prefix, so new snapshots are covered.
+ */
+export const OPENAI_MODELS_WITHOUT_TEMPERATURE = [...OPENAI_MODELS_SUPPORT_REASONING, "gpt-4o"];
+
+export const supportsOpenAITemperature = (modelId: string): boolean =>
+  !OPENAI_MODELS_WITHOUT_TEMPERATURE.some(prefix => modelId.startsWith(prefix));
+
+/**
  * Reasoning models whose `reasoning.effort` has no `none`: the API rejects it on GPT-6.2 Astra, GPT-6.2 Sol
  * and GPT-6.1 Sol (their effort scale is low | medium | high | xhigh | max), while GPT-6.1 Terra and GPT-6 Luna
  * take `none`. No GPT-6 model knows `minimal` (a GPT-5 level), see OPENAI_MODELS_WITHOUT_MINIMAL_REASONING.

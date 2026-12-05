@@ -31,6 +31,7 @@ import {
   OPENAI_MODELS_SUPPORT_IMAGES_INPUT,
   OPENAI_REALTIME_DEFAULT_VOICE,
   OPENAI_REALTIME_VOICES,
+  supportsOpenAITemperature,
 } from "@/config/ai/openai";
 
 const logger = createLogger(__filename);
@@ -327,12 +328,8 @@ export class OpenAICompletionsProtocol extends OpenAIProtocolBase {
       };
     }
 
-    if (modelId.startsWith("o1") || modelId.startsWith("o4")) {
+    if (!supportsOpenAITemperature(modelId)) {
       delete params.temperature;
-    } else if (modelId.startsWith("gpt-4o")) {
-      delete params.temperature;
-    } else if (modelId.startsWith("gpt-5")) {
-      params.temperature = 1;
     }
 
     const requestTools = this.formatCompletionRequestTools(tools, mcpServers, inputRequest);

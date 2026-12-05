@@ -201,6 +201,27 @@ describe("OpenAIApiProvider", () => {
       expect(models).toEqual({});
     });
 
+    it("advertises the temperature setting only for models that accept one", async () => {
+      const provider = new OpenAIApiProvider(baseConnection as any);
+      const mockOpenAI = getMockOpenAI(provider);
+      (mockOpenAI.models.list as jest.Mock).mockResolvedValue({
+        data: ["o3", "gpt-5.4", "gpt-6.2-astra", "gpt-4.1"].map(id => ({
+          id,
+          object: "model",
+          created: 0,
+          owned_by: "openai",
+        })),
+      });
+
+      const models = await provider.getModels([ModelType.CHAT], "ENVIRONMENT" as CredentialSourceType);
+
+      for (const id of ["o3", "gpt-5.4", "gpt-6.2-astra"]) {
+        expect(models[id].features).toContain(ModelFeature.REASONING);
+        expect(models[id].features).not.toContain(ModelFeature.TEMPERATURE);
+      }
+      expect(models["gpt-4.1"].features).toContain(ModelFeature.TEMPERATURE);
+    });
+
     it("returns chat models from OpenAI API", async () => {
       const provider = new OpenAIApiProvider(baseConnection as any);
       const mockOpenAI = getMockOpenAI(provider);
