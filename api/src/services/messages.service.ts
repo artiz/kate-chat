@@ -314,6 +314,7 @@ export class MessagesService {
       },
     });
     this.checkModelFeatures(model, user);
+    await this.checkGeneratedImagesLimit(model, chat, user);
 
     const request: CreateMessageRequest = this.formatMessageRequest(modelId, input.content, chat, user, {
       mcpTokens: input.mcpTokens,
@@ -365,6 +366,7 @@ export class MessagesService {
       },
     });
     this.checkModelFeatures(model, user);
+    await this.checkGeneratedImagesLimit(model, chat, user);
 
     const request: CreateMessageRequest = this.formatMessageRequest(modelId, input.content, chat, user, {
       mcpTokens: input.mcpTokens,
@@ -490,6 +492,7 @@ export class MessagesService {
       },
     });
     this.checkModelFeatures(model, user);
+    await this.checkGeneratedImagesLimit(model, chat, user);
 
     const chatId = chat.id;
     const contextMessages = await this.getContextMessages(chatId, originalMessage);
@@ -627,6 +630,7 @@ export class MessagesService {
     });
 
     this.checkModelFeatures(model, user);
+    await this.checkGeneratedImagesLimit(model, chat, user);
 
     // Get context messages (up to the edited message, excluding it)
     const contextMessages = await this.getContextMessages(chatId, originalMessage, messageContext?.resetContextLimit);
@@ -730,6 +734,7 @@ export class MessagesService {
       },
     });
     this.checkModelFeatures(model, user);
+    await this.checkGeneratedImagesLimit(model, chat, user);
 
     // Get previous messages for context (up to the original message)
     const contextMessages = await this.getContextMessages(chatId, originalMessage);
@@ -1936,6 +1941,30 @@ export class MessagesService {
     }
     if (model.type === ModelType.VIDEO_GENERATION && !user?.isFeatureEnabled(APPLICATION_FEATURE.VIDEO_GENERATION)) {
       throw new Error("Video generation is not enabled");
+    }
+  }
+
+  /**
+   * Demo mode caps the images a user may generate (globalConfig.limits.maxImages, -1 = no limit), with an
+   * image generation model or a chat model's image generation tool alike. Generated images are the chat
+   * files of assistant messages; the ones of user messages are uploads and do not count.
+   */
+  private async checkGeneratedImagesLimit(model: Model, chat: Chat, user: User): Promise<void> {
+    const generatesImages =
+      model.type === ModelType.IMAGE_GENERATION ||
+      Boolean(chat.tools?.some(tool => tool.type === ToolType.IMAGE_GENERATION));
+    if (!generatesImages) return;
+
+    const limit = user.isAdmin() ? -1 : globalConfig.limits.maxImages;
+    if (limit > -1) {
+      const imagesCount = await this.chatFileRepository.count({
+        where: { type: ChatFileType.IMAGE, chat: { userId: user.id }, message: { role: MessageRole.ASSISTANT } },
+      });
+      if (imagesCount >= limit) {
+        throw new Error(
+          `Generated images limit of ${limit} reached. Please delete some messages with generated images before creating new ones.`
+        );
+      }
     }
   }
 

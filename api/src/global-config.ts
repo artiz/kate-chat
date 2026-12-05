@@ -324,7 +324,8 @@ export class GlobalConfig {
         maxVideos: demoMode ? +(process.env.DEMO_MAX_VIDEOS || 2) | 0 : +(process.env.DEMO_MAX_VIDEOS || -1) | 0,
       },
       features: [
-        (demoMode ? this.parseBoolean(process.env.FEATURE_ENABLE_IMAGE_GEN) : true)
+        // on in demo mode as well: every user gets limits.maxImages generated images (messages.service)
+        (demoMode ? this.parseBoolean(process.env.FEATURE_ENABLE_IMAGE_GEN, true) : true)
           ? APPLICATION_FEATURE.IMAGE_GENERATION
           : undefined,
         (demoMode ? this.parseBoolean(process.env.FEATURE_ENABLE_VIDEO_GEN) : true)
