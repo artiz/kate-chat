@@ -156,6 +156,67 @@ describe("OpenAIResponsesProtocol", () => {
     });
   });
 
+  describe("reasoning.effort", () => {
+    const nonThinking = (modelId: string): CompleteChatRequest => ({
+      ...baseRequest,
+      modelId,
+      modelFeatures: [ModelFeature.REASONING, ModelFeature.REASONING_CANCELLATION],
+      settings: { maxTokens: 2048, thinking: false },
+    });
+
+    it.each(["gpt-6.2-astra", "gpt-6.2-astra-healthcare", "gpt-6.2-sol", "gpt-6.1-sol", "gpt-6.1-sol-healthcare"])(
+      "asks %s for low effort instead of none when thinking is off, since the API rejects none",
+      async modelId => {
+        getMockCreate(protocol).mockResolvedValue(emptyResponse);
+
+        await protocol.completeChat(nonThinking(modelId), messages);
+
+        const [params] = getMockCreate(protocol).mock.calls[0];
+        expect(params.reasoning).toEqual({ effort: "low" });
+      }
+    );
+
+    it.each(["gpt-6.1-terra", "gpt-6-luna", "gpt-5.2"])("turns reasoning off with none on %s", async modelId => {
+      getMockCreate(protocol).mockResolvedValue(emptyResponse);
+
+      await protocol.completeChat(nonThinking(modelId), messages);
+
+      const [params] = getMockCreate(protocol).mock.calls[0];
+      expect(params.reasoning).toEqual({ effort: "none" });
+    });
+
+    it("keeps minimal for gpt-5 and gpt-5-mini when thinking is off", async () => {
+      getMockCreate(protocol).mockResolvedValue(emptyResponse);
+
+      await protocol.completeChat(nonThinking("gpt-5-mini"), messages);
+
+      const [params] = getMockCreate(protocol).mock.calls[0];
+      expect(params.reasoning).toEqual({ effort: "minimal" });
+    });
+
+    it("maps the smallest thinking budget to low on GPT-6, whose scale has no minimal", async () => {
+      getMockCreate(protocol).mockResolvedValue(emptyResponse);
+
+      // 1024 < 0.1 * 16_000 → "minimal" on GPT-5, the lowest GPT-6 level is "low"
+      await protocol.completeChat(
+        {
+          ...baseRequest,
+          modelId: "gpt-6.1-terra",
+          settings: { maxTokens: 2048, thinking: true, thinkingBudget: 1024 },
+        },
+        messages
+      );
+      await protocol.completeChat(
+        { ...baseRequest, modelId: "gpt-5.2", settings: { maxTokens: 2048, thinking: true, thinkingBudget: 1024 } },
+        messages
+      );
+
+      const [[gpt6Params], [gpt5Params]] = getMockCreate(protocol).mock.calls;
+      expect(gpt6Params.reasoning).toEqual({ effort: "low", summary: "auto" });
+      expect(gpt5Params.reasoning).toEqual({ effort: "minimal", summary: "auto" });
+    });
+  });
+
   describe("streaming without content", () => {
     it("explains an answer cut off by the output budget", async () => {
       getMockCreate(protocol).mockResolvedValue(

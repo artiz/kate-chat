@@ -25,6 +25,7 @@ import { OpenAIProtocolBase, OpenAIProtocolOptions, RETRY_COUNT, RETRY_TIMEOUT_M
 import { MCP_DEFAULT_API_KEY_HEADER } from "@/entities/MCPServer";
 import { globalConfig } from "@/global-config";
 import { IMAGE_BASE64_TPL, IMAGE_MARKDOWN_TPL } from "@/config/ai/templates";
+import { OPENAI_MODELS_REJECT_NO_REASONING, OPENAI_MODELS_WITHOUT_MINIMAL_REASONING } from "@/config/ai/openai";
 import { ATTACHMENT_NOT_SUPPORTED } from "@/config/ai/prompts";
 import { sanitizeSurrogates } from "@/utils/format";
 import { isTextualMime } from "@/utils/file";
@@ -292,6 +293,9 @@ export class OpenAIResponsesProtocol extends OpenAIProtocolBase {
           effort = "medium";
         }
       }
+      if (effort === "minimal" && OPENAI_MODELS_WITHOUT_MINIMAL_REASONING.some(prefix => modelId.startsWith(prefix))) {
+        effort = "low"; // the lowest level of the GPT-6 effort scale
+      }
 
       params.reasoning = {
         effort,
@@ -301,6 +305,11 @@ export class OpenAIResponsesProtocol extends OpenAIProtocolBase {
       if (["gpt-5-mini", "gpt-5"].includes(modelId)) {
         params.reasoning = {
           effort: "minimal",
+        };
+      } else if (OPENAI_MODELS_REJECT_NO_REASONING.some(prefix => modelId.startsWith(prefix))) {
+        // GPT-6.2 Astra / Sol and GPT-6.1 Sol always reason: `none` is rejected, `low` is their minimum
+        params.reasoning = {
+          effort: "low",
         };
       } else {
         params.reasoning = {
