@@ -65,6 +65,10 @@ const APPROVAL_LOCK_REFRESH_MS = 30_000;
 
 const approvalKey = (messageId: string, callId: string) => `${messageId}:${callId}`;
 
+/** The question, cut to 25 characters, as a chat title when no model names the chat. */
+const defaultChatTitle = (question: string): string =>
+  question.substring(0, 25) + (question.length > 25 ? "..." : "") || "New Chat";
+
 export class MessagesService {
   private static clients: WeakMap<WebSocket, string> = new WeakMap<WebSocket, string>();
 
@@ -1041,16 +1045,25 @@ export class MessagesService {
     return savedMessage;
   }
 
-  /** Update chat title from the first Q&A if not yet set. */
+  /**
+   * Name the chat from the first Q&A and take it out of the pristine state once it holds an answer.
+   * Without a model able to name it (a non-chat model answered and the user has no default chat
+   * model) the chat keeps its title, or takes the question as one, so it still leaves the pristine
+   * state: a pristine chat is hidden from the chat list and reused as the next "new chat".
+   */
   protected async ensureChatTitle(
     chat: Chat,
-    titleModel: Model,
+    titleModel: Model | null | undefined,
     connection: ConnectionParams,
     question: string,
     answer: string
   ): Promise<void> {
     if (!chat.title || chat.isPristine) {
-      chat.title = await this.suggestChatTitle(titleModel, connection, question, answer);
+      if (titleModel) {
+        chat.title = await this.suggestChatTitle(titleModel, connection, question, answer);
+      } else if (!chat.title) {
+        chat.title = defaultChatTitle(question);
+      }
       chat.isPristine = false;
       await this.chatRepository.save(chat);
     }
@@ -1267,9 +1280,7 @@ export class MessagesService {
               })
             : undefined
           : model;
-      if (titleModel) {
-        await this.ensureChatTitle(chat, titleModel, connection, input.content, message.content || "");
-      }
+      await this.ensureChatTitle(chat, titleModel, connection, input.content, message.content || "");
 
       const stopped = this.cancelledMessages.has(message.id);
 
@@ -1769,7 +1780,7 @@ export class MessagesService {
     question: string,
     answer: string
   ): Promise<string> => {
-    const defaultTitle = question.substring(0, 25) + (question.length > 25 ? "..." : "") || "New Chat";
+    const defaultTitle = defaultChatTitle(question);
     try {
       const res = await this.aiService.completeChat(
         connection,
