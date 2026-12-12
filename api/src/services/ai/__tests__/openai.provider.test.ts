@@ -195,6 +195,35 @@ describe("OpenAIApiProvider", () => {
   });
 
   describe("getModels", () => {
+    // getModels drops a model once the wall clock passes its OPENAI_DEPRECATED_MODELS shutdown date
+    // (o3 on 2026-12-11, gpt-4o and gpt-4.1 on 2027-01-14), so these tests run on a pinned clock.
+    // Only Date is faked: timers stay real so the awaited calls do not stall.
+    beforeAll(() => {
+      jest.useFakeTimers({
+        now: new Date("2026-12-05T12:00:00Z"),
+        doNotFake: [
+          "hrtime",
+          "nextTick",
+          "performance",
+          "queueMicrotask",
+          "requestAnimationFrame",
+          "cancelAnimationFrame",
+          "requestIdleCallback",
+          "cancelIdleCallback",
+          "setImmediate",
+          "clearImmediate",
+          "setInterval",
+          "clearInterval",
+          "setTimeout",
+          "clearTimeout",
+        ],
+      });
+    });
+
+    afterAll(() => {
+      jest.useRealTimers();
+    });
+
     it("returns empty object when protocol is not initialized", async () => {
       const provider = new OpenAIApiProvider({ openAiApiKey: "" } as any);
       const models = await provider.getModels([ModelType.CHAT], "ENVIRONMENT" as CredentialSourceType);
