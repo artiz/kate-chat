@@ -89,7 +89,7 @@ const defaultConfig: ClientConfig = {
   appTitle: "KateChat",
   navLinks: [
     { tooltip: "Project GitHub Repository", url: "https://github.com/artiz/kate-chat", color: "dark", icon: "github" },
-    { tooltip: "Author's CV", url: "https://artiz.github.io/", color: "indigo", icon: "cv" },
+    { tooltip: "Author's CV", url: "https://azsw.dev/cv/", color: "indigo", icon: "cv" },
   ],
   aiUsageAlert: "AI-generated, for reference only.",
   chatMessagesPerPage: 30,
