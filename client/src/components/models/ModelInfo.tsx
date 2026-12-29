@@ -54,7 +54,7 @@ export const ModelInfo: React.FC<IProps> = ({ model, size = 24, showTools = fals
         </Tooltip>
       )}
 
-      <IconArrowBigRightLinesFilled size={size} color="teal" />
+      <IconArrowBigRightLinesFilled size={size} color="var(--mantine-color-green-text)" />
 
       {model.type === ModelType.CHAT && (
         <Tooltip label={t("models.textGeneration")}>

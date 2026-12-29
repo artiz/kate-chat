@@ -178,6 +178,12 @@ $paint: url("./paint.avif");
     }
   }
 
+  /* the tint of a light button barely changes on hover by itself */
+  .mantine-Button-root[data-variant="light"]:not(:disabled, [data-disabled], [data-loading]):hover {
+    background-color: var(--kc-panel);
+    color: var(--kc-white);
+  }
+
   .mantine-Badge-root {
     text-transform: none;
     font-weight: 700;
@@ -291,8 +297,13 @@ $paint: url("./paint.avif");
   /* #region Chat */
   .katechat-messages-container {
     background-color: var(--kc-card);
-    border: 2px solid var(--app-shell-border-color);
+    border: 0;
+    border-bottom: 2px solid var(--app-shell-border-color);
     box-shadow: none;
+  }
+
+  .katechat-anchor svg {
+    stroke: var(--mantine-color-green-text);
   }
 
   .katechat-message.katechat-message__user {
@@ -343,6 +354,11 @@ $paint: url("./paint.avif");
     > div > pre {
       background-color: var(--kc-paper);
       border: 2px solid var(--app-shell-border-color);
+    }
+
+    /* the border takes height from a block that is exactly as high as its header */
+    .code-block.collapsed {
+      overflow: hidden;
     }
 
     .code-header {
@@ -403,6 +419,15 @@ $paint: url("./paint.avif");
 
       &:focus-within {
         border-color: var(--kc-accent);
+      }
+    }
+
+    /* upload buttons: level with each other and with the one-line text field */
+    [class*="documentsInput"] > .mantine-Group-root {
+      min-height: 2.25rem;
+
+      .mantine-Indicator-root {
+        display: flex;
       }
     }
 

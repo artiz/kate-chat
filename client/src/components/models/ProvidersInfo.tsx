@@ -40,6 +40,7 @@ export const ProvidersInfo = React.memo<ProvidersInfoProps>(({ providers, onOpen
                     {provider.costsInfoAvailable && (
                       <Button
                         variant="subtle"
+                        color="yellow"
                         leftSection={<IconReportMoney size={16} />}
                         onClick={() => onOpenCostModal(provider.id)}
                       >

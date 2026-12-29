@@ -2,20 +2,7 @@ import React from "react";
 import { ColorSwatch, Group, Tooltip } from "@mantine/core";
 import { useMantineTheme } from "@mantine/core";
 
-const FOLDER_COLORS = [
-  "red",
-  "pink",
-  "grape",
-  "violet",
-  "indigo",
-  "blue",
-  "cyan",
-  "teal",
-  "green",
-  "lime",
-  "yellow",
-  "orange",
-];
+const FOLDER_COLORS = ["red", "pink", "grape", "violet", "indigo", "blue", "cyan", "green", "lime", "yellow", "orange"];
 
 interface IProps {
   value?: string;
