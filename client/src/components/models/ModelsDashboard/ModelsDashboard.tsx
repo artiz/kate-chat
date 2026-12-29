@@ -412,11 +412,16 @@ export const ModelsDashboard: React.FC = () => {
         <Title order={2}>{t("models.title")}</Title>
         <Group>
           {providers.some(p => p.id === "CUSTOM_REST_API") && (
-            <Button leftSection={<IconPlus size={16} />} onClick={handleOpenCreateDialog} variant="filled">
+            <Button
+              leftSection={<IconPlus size={16} />}
+              onClick={handleOpenCreateDialog}
+              variant="filled"
+              color="yellow"
+            >
               {t("models.customModel")}
             </Button>
           )}
-          <Button leftSection={<IconRefresh size={16} />} onClick={handleReloadModels} variant="light">
+          <Button leftSection={<IconRefresh size={16} />} onClick={handleReloadModels} variant="light" color="yellow">
             {t("models.reload")}
           </Button>
         </Group>
@@ -473,6 +478,7 @@ export const ModelsDashboard: React.FC = () => {
           <Button
             onClick={() => handleRefreshCosts(currentProvider)}
             loading={costsLoading}
+            color="yellow"
             leftSection={<IconRefresh size={16} />}
           >
             {t("models.refreshData")}

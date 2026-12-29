@@ -189,6 +189,7 @@ export const ModelsList = React.memo<ModelsListProps>(
                     {[ModelType.CHAT, ModelType.IMAGE_GENERATION].includes(model.type) && (
                       <Button
                         leftSection={<IconMessagePlus size={16} />}
+                        color="yellow"
                         onClick={() => onCreateChat(model)}
                         loading={creatingChat}
                         disabled={!model.isActive}
@@ -199,6 +200,7 @@ export const ModelsList = React.memo<ModelsListProps>(
                     {[ModelType.CHAT, ModelType.EMBEDDING].includes(model.type) && (
                       <Button
                         leftSection={<IconTestPipe size={16} />}
+                        color="yellow"
                         variant="light"
                         onClick={() => onOpenTestModal(model)}
                         disabled={!model.isActive}
@@ -211,6 +213,7 @@ export const ModelsList = React.memo<ModelsListProps>(
                         {onEditModel && (
                           <Button
                             leftSection={<IconEdit size={16} />}
+                            color="yellow"
                             variant="light"
                             onClick={() => onEditModel(model)}
                           >

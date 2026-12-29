@@ -73,7 +73,7 @@ export const ModelTestModal: React.FC<ModelTestModalProps> = ({ opened, model, o
           placeholder={t("models.enterTestPrompt")}
         />
 
-        <Button onClick={handleTest} loading={testLoading} disabled={!testText.trim()} fullWidth>
+        <Button color="yellow" onClick={handleTest} loading={testLoading} disabled={!testText.trim()} fullWidth>
           {t("models.runTest")}
         </Button>
 

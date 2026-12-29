@@ -346,6 +346,7 @@ export const CustomModelDialog: React.FC<CustomModelDialogProps> = ({
         <Group justify="space-between" mt="md">
           <Button
             leftSection={<IconTestPipe size={16} />}
+            color="yellow"
             variant="light"
             onClick={handleTest}
             loading={testing}
@@ -358,7 +359,7 @@ export const CustomModelDialog: React.FC<CustomModelDialogProps> = ({
             <Button variant="default" onClick={handleClose} disabled={isLoading}>
               {t("common.cancel")}
             </Button>
-            <Button onClick={handleSubmit} loading={isLoading}>
+            <Button color="yellow" onClick={handleSubmit} loading={isLoading}>
               {mode === "create" ? t("models.createModel") : t("models.saveChanges")}
             </Button>
           </Group>

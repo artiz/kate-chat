@@ -151,3 +151,65 @@ describe("Claude 5 on Bedrock", () => {
     expect(onComplete.mock.calls[0][0].metadata.reasoning).toMatchObject([{ text: "hmm" }]);
   });
 });
+
+describe("Converse request", () => {
+  const request: CompleteChatRequest = {
+    apiProvider: ApiProvider.AWS_BEDROCK,
+    modelId: "minimax.minimax-m2.5",
+    modelType: ModelType.CHAT,
+    settings: { maxTokens: 2048, temperature: 0.5, topP: 0.9 },
+  };
+  const messages = [{ id: "m1", role: MessageRole.USER, body: "2+2=" }] as never;
+  const inferenceConfig = { maxTokens: 2048, temperature: 0.5, topP: 0.9 };
+
+  // MiniMax M2.5 rejects the field even when the list is empty
+  it("has no stopSequences when completing", async () => {
+    const send = jest.fn().mockResolvedValue({
+      output: { message: { role: "assistant", content: [{ text: "4" }] } },
+      stopReason: "end_turn",
+    });
+    const { content } = await provider({ send }).completeChat(request, messages);
+    expect(content).toBe("4");
+    expect(send.mock.calls[0][0].input.inferenceConfig).toStrictEqual(inferenceConfig);
+  });
+
+  it("has no stopSequences when streaming", async () => {
+    const send = jest.fn().mockResolvedValue({
+      stream: (async function* () {
+        yield { contentBlockDelta: { delta: { text: "4" } } };
+        yield { messageStop: { stopReason: "end_turn" } };
+      })(),
+    });
+    const onError = jest.fn();
+    await provider({ send }).streamChatCompletion(request, messages, {
+      onStart: jest.fn(),
+      onProgress: jest.fn(),
+      onComplete: jest.fn(),
+      onError,
+    } as never);
+    expect(onError).not.toHaveBeenCalled();
+    expect(send.mock.calls[0][0].input.inferenceConfig).toStrictEqual(inferenceConfig);
+  });
+
+  it("explains how to enable a model that needs data retention, and leaves other errors alone", async () => {
+    const complete = (message: string) =>
+      provider({ send: jest.fn().mockRejectedValue(new Error(message)) }).completeChat(request, messages);
+    const stream = async (message: string) => {
+      const onError = jest.fn();
+      await provider({ send: jest.fn().mockRejectedValue(new Error(message)) }).streamChatCompletion(
+        request,
+        messages,
+        { onStart: jest.fn(), onProgress: jest.fn(), onComplete: jest.fn(), onError } as never
+      );
+      expect(onError).toHaveBeenCalledTimes(1);
+      throw onError.mock.calls[0][0];
+    };
+    const retention = "data retention mode 'default' is not available for this model";
+    for (const call of [complete, stream]) {
+      await expect(call(retention)).rejects.toThrow(
+        /not available for this model\. .*aws_review.*data-retention\.html/
+      );
+      await expect(call("Access denied")).rejects.toThrow(/^Access denied$/);
+    }
+  });
+});
