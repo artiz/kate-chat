@@ -51,8 +51,10 @@ pub(crate) struct BedrockModelConfig {
 const BEDROCK_MODELS_SUPPORT_REASONING: &[&str] = &[
     "anthropic.claude-opus-4",
     "anthropic.claude-sonnet-4",
+    "anthropic.claude-opus-5",
     "anthropic.claude-sonnet-5",
     "anthropic.claude-fable-5",
+    "anthropic.claude-haiku-5",
     "anthropic.claude-haiku-4-5",
     "anthropic.claude-3-7-sonnet",
 ];
@@ -74,6 +76,18 @@ const BEDROCK_MODELS_SUPPORT_CACHE_RETENTION: &[&str] = &[
 /// so FILES_INPUT is only advertised for Claude here to keep the client's
 /// upload affordance honest.
 const BEDROCK_MODELS_SUPPORT_DOCUMENTS: &[&str] = &["anthropic.claude"];
+
+/// Vendors with a request/response adapter in `providers/`. The shared config
+/// also lists vendors only the Node API can call (through Converse).
+const BEDROCK_SUPPORTED_PROVIDERS: &[&str] =
+    &["anthropic", "amazon", "ai21", "cohere", "meta", "mistral"];
+
+/// Whether api-rust can invoke a (bare) model id from the shared config.
+/// Ergo is an Amazon model, but does not take the Amazon adapter's body.
+fn is_invocable_model(model_id: &str) -> bool {
+    let provider = model_id.split('.').next().unwrap_or_default();
+    BEDROCK_SUPPORTED_PROVIDERS.contains(&provider) && !model_id.starts_with("amazon.ergo")
+}
 
 pub(crate) fn bedrock_model_configs() -> &'static HashMap<String, BedrockModelConfig> {
     static CONFIGS: std::sync::OnceLock<HashMap<String, BedrockModelConfig>> =
@@ -210,8 +224,10 @@ impl BedrockService {
         Ok(config_builder.load().await)
     }
 
-    fn get_model_provider(&self, model_id: &str) -> String {
-        if model_id.starts_with("us.") || model_id.starts_with("eu.") || model_id.starts_with("ap.")
+    fn get_model_provider(model_id: &str) -> String {
+        if ["us.", "eu.", "ap.", "apac."]
+            .iter()
+            .any(|geo| model_id.starts_with(geo))
         {
             model_id.split('.').nth(1).unwrap_or("unknown").to_string()
         } else {
@@ -351,7 +367,7 @@ impl AIProviderService for BedrockService {
         let client = service.get_runtime_client().await?;
 
         let mut session = sanitize_sampling_params(request);
-        let provider = self.get_model_provider(&session.model_id);
+        let provider = Self::get_model_provider(&session.model_id);
 
         for _cycle in 0..TOOL_CYCLES_LIMIT {
             let body = self.format_request_for_provider(&provider, &session)?;
@@ -437,7 +453,7 @@ impl AIProviderService for BedrockService {
         let client = service.get_runtime_client().await?;
 
         let request = sanitize_sampling_params(request);
-        let provider = self.get_model_provider(&request.model_id);
+        let provider = Self::get_model_provider(&request.model_id);
 
         // Check if model supports streaming (Anthropic, Amazon, Mistral)
         let supports_streaming = matches!(provider.as_str(), "anthropic" | "amazon" | "mistral");
@@ -655,7 +671,9 @@ impl AIProviderService for BedrockService {
                 let Some(model_config) = configs.get(model_id) else {
                     continue;
                 };
-                if !model_config.regions.iter().any(|r| r == &region) {
+                if !is_invocable_model(model_id)
+                    || !model_config.regions.iter().any(|r| r == &region)
+                {
                     continue;
                 }
 
@@ -808,7 +826,30 @@ mod tests {
     fn parses_shared_models_config() {
         let configs = bedrock_model_configs();
         assert!(configs.len() > 40, "expected the full curated list");
-        assert!(configs.contains_key("anthropic.claude-3-haiku-20240307-v1:0"));
+        assert!(configs.contains_key("anthropic.claude-opus-5-6"));
+        // past end-of-life on Bedrock
+        assert!(!configs.contains_key("anthropic.claude-3-haiku-20240307-v1:0"));
+    }
+
+    #[test]
+    fn hides_models_without_a_provider_adapter() {
+        assert!(is_invocable_model("anthropic.claude-opus-5-6"));
+        assert!(is_invocable_model("amazon.nova-pro-v1:0"));
+        assert!(!is_invocable_model("amazon.ergo-1.0"));
+        assert!(!is_invocable_model("openai.gpt-6.3-astra"));
+        assert!(!is_invocable_model("xai.grok-4.7"));
+    }
+
+    #[test]
+    fn detects_provider_behind_geo_prefix() {
+        for id in [
+            "amazon.nova-pro-v1:0",
+            "us.amazon.nova-pro-v1:0",
+            "eu.amazon.nova-pro-v1:0",
+            "apac.amazon.nova-pro-v1:0",
+        ] {
+            assert_eq!(BedrockService::get_model_provider(id), "amazon");
+        }
     }
 
     #[test]
@@ -820,9 +861,10 @@ mod tests {
         assert!(bedrock_supports_temperature(
             "eu.anthropic.claude-haiku-4-5-20251001-v1:0"
         ));
-        assert!(bedrock_supports_temperature(
-            "anthropic.claude-3-haiku-20240307-v1:0"
+        assert!(!bedrock_supports_temperature(
+            "eu.anthropic.claude-haiku-5-5"
         ));
+        assert!(bedrock_supports_temperature("amazon.titan-embed-text-v2:0"));
 
         let request = InvokeModelRequest {
             model_id: "us.anthropic.claude-opus-4-8-v1:0".to_string(),
@@ -847,24 +889,24 @@ mod tests {
     fn resolves_inference_profile_override_by_region() {
         let configs = bedrock_model_configs();
         let sonnet = configs
-            .get("anthropic.claude-sonnet-4-20250514-v1:0")
-            .expect("claude sonnet 4 in config");
+            .get("anthropic.claude-sonnet-4-6")
+            .expect("claude sonnet 4.6 in config");
         assert_eq!(
             resolve_bedrock_model_id(sonnet, "eu-central-1"),
-            "eu.anthropic.claude-sonnet-4-20250514-v1:0"
+            "eu.anthropic.claude-sonnet-4-6"
         );
         assert_eq!(
             resolve_bedrock_model_id(sonnet, "us-east-1"),
-            "us.anthropic.claude-sonnet-4-20250514-v1:0"
+            "us.anthropic.claude-sonnet-4-6"
         );
 
         // model without override keeps its bare id
-        let haiku3 = configs
-            .get("anthropic.claude-3-haiku-20240307-v1:0")
-            .expect("claude 3 haiku in config");
+        let titan = configs
+            .get("amazon.titan-embed-text-v2:0")
+            .expect("titan embeddings v2 in config");
         assert_eq!(
-            resolve_bedrock_model_id(haiku3, "eu-central-1"),
-            "anthropic.claude-3-haiku-20240307-v1:0"
+            resolve_bedrock_model_id(titan, "eu-central-1"),
+            "amazon.titan-embed-text-v2:0"
         );
     }
 }

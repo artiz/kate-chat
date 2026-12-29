@@ -103,7 +103,7 @@ interface BedrockModelConfigRecord {
   regions: string[];
   maxInputTokens?: number;
   // Defaults to true. Set to false for models that reject the `temperature`/`top_p`
-  // sampling params (e.g. Opus 4.7/4.8, Sonnet 5, Fable 5).
+  // sampling params (Claude Opus 4.7 and later, Claude 5.x) or do not document accepting them.
   supportsTemperature?: boolean;
 }
 
@@ -330,8 +330,9 @@ export class BedrockApiProvider extends BaseApiProvider {
               reasoningContent += delta.reasoningContent.text || "";
               await callbacks.onProgress("", { status: ResponseStatus.REASONING, detail: reasoningContent });
 
-              if (delta.reasoningContent.signature && reasoningContent) {
-                // Capture thinking block with signature for conversation history replay
+              if (delta.reasoningContent.signature) {
+                // Capture thinking block with signature for conversation history replay. Claude 5
+                // omits the thinking text by default, but a signed block must still be replayed.
                 thinkingBlocks.push({
                   reasoningContent: {
                     reasoningText: {
@@ -341,12 +342,14 @@ export class BedrockApiProvider extends BaseApiProvider {
                   },
                 } as ContentBlock);
 
-                if (!metadata) metadata = {};
-                if (!metadata.reasoning) metadata.reasoning = [];
-                metadata.reasoning.push({
-                  text: reasoningContent,
-                  timestamp: new Date(),
-                });
+                if (reasoningContent) {
+                  if (!metadata) metadata = {};
+                  if (!metadata.reasoning) metadata.reasoning = [];
+                  metadata.reasoning.push({
+                    text: reasoningContent,
+                    timestamp: new Date(),
+                  });
+                }
 
                 reasoningContent = "";
               }

@@ -3,8 +3,10 @@ import { ThinkingLevel } from "@/types/api";
 export const AWS_BEDROCK_MODELS_SUPPORT_REASONING = [
   "anthropic.claude-opus-4",
   "anthropic.claude-sonnet-4",
+  "anthropic.claude-opus-5",
   "anthropic.claude-sonnet-5",
   "anthropic.claude-fable-5",
+  "anthropic.claude-haiku-5",
   "anthropic.claude-haiku-4-5",
   "anthropic.claude-3-7-sonnet",
 ];
@@ -15,8 +17,10 @@ export const AWS_BEDROCK_MODELS_SUPPORT_REASONING = [
 export const AWS_BEDROCK_MODELS_ADAPTIVE_THINKING_ONLY = [
   "anthropic.claude-opus-4-7",
   "anthropic.claude-opus-4-8",
+  "anthropic.claude-opus-5",
   "anthropic.claude-sonnet-5",
   "anthropic.claude-fable-5",
+  "anthropic.claude-haiku-5",
 ];
 
 // Models accepting Converse document blocks (inline chat-context files)
