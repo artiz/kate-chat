@@ -1885,6 +1885,15 @@ export class MessagesService {
   }
 
   protected async getContextMessages(chatId: string, currentMessage?: Message, resetContextLimit?: boolean) {
+    const forAnswer = !!currentMessage && currentMessage.role !== MessageRole.USER;
+
+    // An answer of another model continues the chat from the same point as the answer it is linked to,
+    // which is older: without this the context would include that answer and end with it
+    if (currentMessage?.linkedToMessageId) {
+      const { linkedToMessageId: id } = currentMessage;
+      currentMessage = (await this.messageRepository.findOne({ where: { id } })) || currentMessage;
+    }
+
     // Get previous messages for context (up to the original message)
     let query = this.messageRepository
       .createQueryBuilder("message")
@@ -1909,6 +1918,12 @@ export class MessagesService {
     const lastContextMsg = contextMessages.findLast(m => m.metadata?.contextMessages);
     if (lastContextMsg) {
       const set = new Set([lastContextMsg.id].concat(lastContextMsg.metadata?.contextMessages || []));
+      if (forAnswer) {
+        // the question being answered is newer than the last answer, so that one does not list it
+        for (let i = contextMessages.length - 1; i >= 0 && contextMessages[i].role === MessageRole.USER; i--) {
+          set.add(contextMessages[i].id);
+        }
+      }
       return contextMessages.filter(m => set.has(m.id));
     }
     return contextMessages;

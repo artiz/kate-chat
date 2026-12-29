@@ -80,6 +80,48 @@ $paint: url("./paint.avif");
     @include plates;
   }
 
+  /* #region Scrollbars */
+  /* Firefox; the standard properties would switch off the detailed styles below in the others */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-color: var(--kc-line) transparent;
+    }
+  }
+
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background-color: transparent;
+  }
+
+  ::-webkit-scrollbar-button {
+    display: none;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    background-color: var(--kc-line);
+    background-clip: padding-box;
+
+    &:hover {
+      background-color: var(--kc-accent);
+    }
+  }
+
+  .mantine-ScrollArea-thumb {
+    border-radius: 0;
+    background-color: var(--kc-line);
+
+    &:hover {
+      background-color: var(--kc-accent);
+    }
+  }
+  /* #endregion */
+
   /* #region Type */
   h1.mantine-Title-root,
   h2.mantine-Title-root {
