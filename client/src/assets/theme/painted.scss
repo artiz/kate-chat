@@ -344,8 +344,29 @@ $paint: url("./paint.avif");
     box-shadow: none;
   }
 
-  .katechat-anchor svg {
-    stroke: var(--mantine-color-green-text);
+  /* scroll to the last message: a twin of the auto-scroll button under the chat */
+  .katechat-anchor {
+    width: 28px;
+    height: 28px;
+    border-radius: 0;
+    background: var(--mantine-primary-color-filled) $paint;
+    opacity: 1;
+
+    &:hover {
+      background-color: var(--kc-panel);
+    }
+
+    /* the icon takes the click, so it stays and only its drawing is replaced */
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: url("./arrow-down.svg") center / 1.2rem no-repeat;
+
+      > * {
+        display: none;
+      }
+    }
   }
 
   .katechat-message.katechat-message__user {
