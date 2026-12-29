@@ -28,6 +28,7 @@ esbuild
       ".png": "dataurl",
       ".jpg": "dataurl",
       ".gif": "dataurl",
+      ".avif": "file",
       ".woff": "file",
       ".woff2": "file",
       ".ttf": "file",
