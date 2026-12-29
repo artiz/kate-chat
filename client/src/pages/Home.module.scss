@@ -18,9 +18,9 @@ $paint: url("../assets/theme/paint.avif");
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: 1rem;
-  /* the painting runs to the right edge of the page, the text keeps to the column */
-  padding: 2rem 0 0 max(1.25rem, calc((100% - 1240px) / 2));
-  overflow: clip;
+  width: min(1240px, 100% - 2.5rem);
+  margin-inline: auto;
+  padding-block: 2rem 3rem;
 }
 
 .hero .headline {
@@ -103,8 +103,9 @@ $paint: url("../assets/theme/paint.avif");
 
 @media (min-width: 900px) {
   .hero {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-    padding-block: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 2rem;
+    padding-block: clamp(4rem, 9vw, 8rem);
   }
 
   .columns {

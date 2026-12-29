@@ -1,5 +1,5 @@
 /*
- * The painted look: flat constructivist planes under a coat of oil paint, square corners,
+ * The painted look: painted constructivist plates on a flat ground, square corners,
  * heavy uppercase headlines. Taken from https://azsw.dev/.
  *
  * Colours and radii live in global-config.ts, so customization.json still overrides them. This file
@@ -8,13 +8,14 @@
  */
 
 $paint: url("./paint.avif");
-/* two sizes of the same tile, so that the repeat does not show */
-$paint-soft: url("./paint-soft.avif"), url("./paint-soft.avif");
 
-@mixin ground {
-  background-color: var(--kc-paper);
-  background-image: $paint-soft;
-  background-size: 480px, 683px;
+/* Overlapping coloured plates, the main accent: a flat drawing with the paint cut to its shape */
+@mixin plates($drawing: url("./plates.svg")) {
+  aspect-ratio: 1060 / 460;
+  background:
+    $paint 0 0 / 480px,
+    $drawing center / contain no-repeat;
+  mask: url("./plates.svg") center / contain no-repeat;
 }
 
 @mixin headline {
@@ -62,7 +63,7 @@ $paint-soft: url("./paint-soft.avif"), url("./paint-soft.avif");
     --kc-ochre: #f0b323;
     --kc-black: #15120f;
     --kc-white: #fffdf6;
-    @include ground;
+    background-color: var(--kc-paper);
     color: var(--kc-ink);
   }
 
@@ -73,6 +74,10 @@ $paint-soft: url("./paint-soft.avif"), url("./paint-soft.avif");
 
   :focus-visible {
     outline-color: var(--kc-focus);
+  }
+
+  .kc-plates {
+    @include plates;
   }
 
   /* #region Type */
@@ -105,7 +110,7 @@ $paint-soft: url("./paint-soft.avif"), url("./paint-soft.avif");
   /* #region Shell */
   .mantine-AppShell-header,
   .mantine-AppShell-navbar {
-    @include ground;
+    background-color: var(--kc-paper);
   }
 
   .mantine-AppShell-header {
@@ -205,7 +210,7 @@ $paint-soft: url("./paint-soft.avif"), url("./paint-soft.avif");
 
   .mantine-Modal-content,
   .mantine-Drawer-content {
-    @include ground;
+    background-color: var(--kc-paper);
     box-shadow: none;
   }
 
@@ -415,12 +420,19 @@ $paint-soft: url("./paint-soft.avif"), url("./paint-soft.avif");
       &::before {
         content: "";
         display: block;
-        width: 6rem;
-        height: 6rem;
+        width: min(22rem, 80%);
         margin: 0 auto 1.25rem;
-        background: url("./mark.svg") center / contain no-repeat;
+        @include plates;
       }
     }
   }
   /* #endregion */
+}
+
+/* the black bar would vanish on the dark ground */
+:root[data-mantine-color-scheme="dark"] {
+  .kc-plates,
+  [class*="chatControlsContainer"] [class*="promptModeText"]::before {
+    @include plates(url("./plates-dark.svg"));
+  }
 }

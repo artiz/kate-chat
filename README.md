@@ -4,7 +4,7 @@
 
 _KateChat_ is a universal chatbot platform similar to chat.openai.com that can be used as a base for customized chatbots. The platform supports multiple LLM models from various providers and allows switching between them on the fly within a chat session.
 
-![logo](/logo.png)
+<img src="/client/src/assets/theme/mark.svg" alt="KateChat logo" width="128" height="128">
 
 ## 🚀 Live Demo
 
@@ -118,7 +118,7 @@ The project consists of several parts:
   DB/S3/SQS/AWS Bedrock/OpenAI/Yandex credentials.
 - The client reads `customization.json` (current or parent folder; see `client/customization.example.json`) to override
   brand colors, font family, app title, footer links, and the chat AI-usage notice without changing code.
-- The default look (oil-paint texture, square corners, Jost) comes from the `theme` tokens in `client/src/global-config.ts`
+- The default look (painted plates on a flat ground, square corners, Jost) comes from the `theme` tokens in `client/src/global-config.ts`
   (`colors`, `white`, `black`, `radius`, `fontFamily`, all overridable) and the skin in `client/src/assets/theme/painted.scss`.
 
 ## Getting Started
