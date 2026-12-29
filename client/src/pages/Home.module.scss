@@ -1,0 +1,121 @@
+$paint: url("../assets/theme/paint.avif");
+
+/* Behind text the paint shows at half strength, under a thin coat of the plane's own colour */
+@mixin plane {
+  --coat: color-mix(in srgb, var(--plane) 50%, transparent);
+  background-color: var(--plane);
+  background-image: linear-gradient(var(--coat), var(--coat)), $paint;
+  background-size: auto, 480px;
+}
+
+.columns {
+  width: min(1240px, 100% - 2.5rem);
+  margin-inline: auto;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  /* the painting runs to the right edge of the page, the text keeps to the column */
+  padding: 2rem 0 0 max(1.25rem, calc((100% - 1240px) / 2));
+  overflow: clip;
+}
+
+.hero .headline {
+  font-size: clamp(2.75rem, 6.4vw, 5.75rem);
+  line-height: 0.95;
+}
+
+.hero .subtitle {
+  max-width: 30em;
+  margin: 1.5rem 0 1.75rem;
+  font-size: 1.3rem;
+  line-height: 1.5;
+}
+
+.band {
+  padding-block: clamp(2.5rem, 6vw, 5rem);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem 4rem;
+
+  h2:global(.mantine-Title-root) {
+    font-size: clamp(2rem, 4vw, 3.25rem);
+  }
+}
+
+.about {
+  --plane: #f0b323;
+  @include plane;
+  color: #15120f;
+}
+
+.start {
+  --plane: #15120f;
+  @include plane;
+  color: #fffdf6;
+}
+
+.features {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.feature {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 2rem;
+  color: #fffdf6;
+  @include plane;
+
+  &:nth-child(1) {
+    --plane: #c92d17;
+  }
+  &:nth-child(2) {
+    --plane: #2b4c9b;
+  }
+  &:nth-child(3) {
+    --plane: #15120f;
+  }
+  &:nth-child(4) {
+    --plane: #1f6b4f;
+  }
+  &:nth-child(5) {
+    --plane: #f0b323;
+    color: #15120f;
+  }
+  &:nth-child(6) {
+    --plane: #6a3a78;
+  }
+}
+
+@media (min-width: 640px) {
+  .features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    padding-block: 0;
+  }
+
+  .columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .features {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .feature {
+    padding: 2.5rem;
+  }
+}

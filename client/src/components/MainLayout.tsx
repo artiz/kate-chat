@@ -23,9 +23,9 @@ import { removeStorageValue, STORAGE_RETURN_URL_KEY, useAppSelector } from "../s
 import { logout } from "../store/";
 import NavbarContent from "./nav/NavbarContent";
 import { MOBILE_BREAKPOINT } from "@/lib/config";
-import { getClientConfig } from "@/global-config";
 import { SUPPORTED_LANGUAGES } from "@/i18n";
 import { UserRole } from "@/store/slices/userSlice";
+import { AppBrand } from "./common/AppBrand";
 import { ThemeSelector } from "./common/ThemeSelector";
 import { useBrowserNotifications } from "@/hooks";
 
@@ -43,7 +43,6 @@ export const MainLayout: React.FC = () => {
     key: "navbar-expanded",
     defaultValue: true,
   });
-  const { appTitle } = getClientConfig();
   useBrowserNotifications(!!currentUser);
 
   // Handle logout
@@ -89,9 +88,7 @@ export const MainLayout: React.FC = () => {
               color={appConfig?.demoMode ? "red" : undefined}
             >
               <Indicator color="red" size="md" label={t("nav.demoMode")} disabled={!appConfig?.demoMode}>
-                <Text size="lg" fw={700}>
-                  {appTitle}
-                </Text>
+                <AppBrand />
               </Indicator>
             </Tooltip>
           </Group>

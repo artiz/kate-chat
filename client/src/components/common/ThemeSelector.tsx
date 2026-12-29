@@ -1,10 +1,11 @@
 import React from "react";
 import { ActionIcon, Tooltip } from "@mantine/core";
-import { IconSun, IconMoon } from "@tabler/icons-react";
 import { useTheme } from "@katechat/ui";
 import { useTranslation } from "react-i18next";
 
-export const ThemeSelector: React.FC<{ size?: string | number }> = ({ size = 20 }) => {
+import classes from "./ThemeSelector.module.scss";
+
+export const ThemeSelector: React.FC<{ size?: string | number }> = ({ size = 24 }) => {
   const { colorScheme, toggleColorScheme } = useTheme();
   const { t } = useTranslation();
 
@@ -20,7 +21,17 @@ export const ThemeSelector: React.FC<{ size?: string | number }> = ({ size = 20 
         }}
         aria-label="Toggle theme"
       >
-        {colorScheme === "dark" ? <IconSun size={size} /> : <IconMoon size={size} />}
+        <svg
+          viewBox="0 0 44 44"
+          width={size}
+          height={size}
+          aria-hidden="true"
+          className={[classes.disc, colorScheme === "dark" ? classes.dark : ""].join(" ")}
+        >
+          <circle className={classes.sun} cx="22" cy="22" r="19" />
+          <path className={classes.half} d="M22 3a19 19 0 0 1 0 38z" />
+          <path className={classes.ray} d="M4 40L40 4" />
+        </svg>
       </ActionIcon>
     </Tooltip>
   );

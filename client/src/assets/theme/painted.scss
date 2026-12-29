@@ -1,0 +1,426 @@
+/*
+ * The painted look: flat constructivist planes under a coat of oil paint, square corners,
+ * heavy uppercase headlines. Taken from https://azsw.dev/.
+ *
+ * Colours and radii live in global-config.ts, so customization.json still overrides them. This file
+ * only adds what theme tokens cannot express, and repaints the @katechat/ui components from here
+ * because that package is published on its own and keeps its neutral styles.
+ */
+
+$paint: url("./paint.avif");
+/* two sizes of the same tile, so that the repeat does not show */
+$paint-soft: url("./paint-soft.avif"), url("./paint-soft.avif");
+
+@mixin ground {
+  background-color: var(--kc-paper);
+  background-image: $paint-soft;
+  background-size: 480px, 683px;
+}
+
+@mixin headline {
+  font-weight: 900;
+  text-transform: uppercase;
+  line-height: 1.05;
+}
+
+:root[data-mantine-color-scheme="light"] body {
+  --kc-paper: #f4efe2;
+  --kc-shade: #e6dfcb;
+  --kc-card: #fffdf6;
+  --kc-ink: #15120f;
+  --kc-panel: #15120f;
+  --kc-line: #b9b09a;
+  --kc-accent: var(--mantine-primary-color-6);
+  --kc-user: #f8e8c2;
+  --kc-focus: #2b4c9b;
+  --app-shell-border-color: var(--kc-line);
+  --input-bd: var(--kc-line);
+  --mantine-color-default-border: var(--kc-line);
+  /* ochre text is unreadable on paper */
+  --mantine-color-yellow-text: var(--mantine-color-yellow-9);
+  --mantine-color-yellow-light-color: var(--mantine-color-yellow-9);
+}
+
+:root[data-mantine-color-scheme="dark"] body {
+  --kc-paper: #1b1814;
+  --kc-shade: #36302a;
+  --kc-card: #26211c;
+  --kc-ink: #f4efe2;
+  --kc-panel: #0b0a08;
+  --kc-line: #5d5548;
+  --kc-accent: var(--mantine-primary-color-4);
+  --kc-user: #3a2f16;
+  --kc-focus: #8fb0ff;
+  --mantine-color-error: var(--mantine-color-red-4);
+  --app-shell-border-color: var(--kc-line);
+  --input-bd: var(--kc-line);
+  --mantine-color-default-border: var(--kc-line);
+}
+
+:root[data-mantine-color-scheme] {
+  body {
+    --kc-ochre: #f0b323;
+    --kc-black: #15120f;
+    --kc-white: #fffdf6;
+    @include ground;
+    color: var(--kc-ink);
+  }
+
+  ::selection {
+    background-color: #f0b323;
+    color: #15120f;
+  }
+
+  :focus-visible {
+    outline-color: var(--kc-focus);
+  }
+
+  /* #region Type */
+  h1.mantine-Title-root,
+  h2.mantine-Title-root {
+    @include headline;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+
+  h3.mantine-Title-root,
+  h4.mantine-Title-root,
+  h5.mantine-Title-root {
+    font-weight: 700;
+  }
+
+  .mantine-Anchor-root:not([data-underline="never"]) {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--kc-accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+
+    &:hover {
+      color: var(--kc-accent);
+    }
+  }
+  /* #endregion */
+
+  /* #region Shell */
+  .mantine-AppShell-header,
+  .mantine-AppShell-navbar {
+    @include ground;
+  }
+
+  .mantine-AppShell-header {
+    border-bottom-width: 3px;
+  }
+
+  .mantine-AppShell-navbar {
+    border-right-width: 3px;
+  }
+
+  .mantine-NavLink-root {
+    font-weight: 500;
+
+    &:hover {
+      background-color: var(--kc-shade);
+    }
+
+    &[data-active] {
+      background: var(--mantine-primary-color-filled) $paint;
+      color: var(--kc-white);
+      font-weight: 700;
+
+      svg,
+      [class*="dragHandle"],
+      .mantine-NavLink-description {
+        color: inherit;
+      }
+    }
+  }
+
+  /* the menu button of a chat row: quiet, or a phone shows a column of red squares */
+  [class*="chatItem"] .mantine-ActionIcon-root[data-variant="filled"] {
+    background: none;
+    color: inherit;
+  }
+
+  [class*="chatItem"]:has([data-active]) .mantine-ActionIcon-root[data-variant="filled"] {
+    color: var(--kc-white);
+  }
+  /* #endregion */
+
+  /* #region Painted fills */
+  .mantine-Button-root {
+    font-weight: 700;
+
+    &[data-variant="outline"],
+    &[data-variant="default"] {
+      border-width: 2px;
+    }
+  }
+
+  .mantine-Button-root[data-variant="filled"],
+  .mantine-ActionIcon-root[data-variant="filled"],
+  .mantine-Badge-root[data-variant="filled"] {
+    &:not(:disabled, [data-disabled]) {
+      background-image: $paint;
+    }
+  }
+
+  .mantine-Button-root[data-variant="filled"],
+  .mantine-ActionIcon-root[data-variant="filled"] {
+    &:not(:disabled, [data-disabled], [data-loading]):hover {
+      background-color: var(--kc-panel);
+      color: var(--kc-white);
+    }
+  }
+
+  .mantine-Badge-root {
+    text-transform: none;
+    font-weight: 700;
+  }
+
+  .mantine-Avatar-placeholder {
+    font-weight: 700;
+  }
+  /* #endregion */
+
+  /* #region Planes */
+  .mantine-Paper-root {
+    box-shadow: none;
+    background-color: var(--kc-card);
+    border-color: var(--kc-ink);
+  }
+
+  .mantine-Menu-dropdown,
+  .mantine-Popover-dropdown,
+  .mantine-Combobox-dropdown,
+  .mantine-HoverCard-dropdown {
+    background-color: var(--kc-card);
+    border: 2px solid var(--kc-ink);
+    box-shadow: none;
+  }
+
+  .mantine-Tooltip-tooltip {
+    font-weight: 500;
+  }
+
+  .mantine-Modal-content,
+  .mantine-Drawer-content {
+    @include ground;
+    box-shadow: none;
+  }
+
+  .mantine-Modal-content {
+    border: 3px solid var(--kc-ink);
+  }
+
+  .mantine-Modal-header,
+  .mantine-Drawer-header {
+    margin-bottom: 1rem;
+    background: var(--kc-ochre) $paint;
+    color: var(--kc-black);
+
+    .mantine-CloseButton-root {
+      color: inherit;
+
+      &:hover {
+        background-color: rgb(21 18 15 / 0.15);
+      }
+    }
+  }
+
+  .mantine-Modal-title {
+    @include headline;
+    font-size: 1.25rem;
+  }
+
+  .mantine-Alert-root {
+    border: 0;
+    border-left: 10px solid var(--alert-color, var(--kc-accent));
+  }
+
+  .mantine-Notification-root {
+    background-color: var(--kc-card);
+    border: 2px solid var(--kc-ink);
+    box-shadow: none;
+  }
+
+  /* a coloured edge on each card of a grid, in the order of the palette */
+  .mantine-Grid-col > .mantine-Card-root,
+  .mantine-SimpleGrid-root > .mantine-Card-root {
+    border-top: 8px solid var(--kc-edge);
+  }
+
+  @each $n, $color in (1, "brand"), (2, "yellow"), (3, "blue"), (4, "green"), (5, "grape") {
+    .mantine-Grid-col:nth-child(5n + #{$n}) > .mantine-Card-root,
+    .mantine-SimpleGrid-root > .mantine-Card-root:nth-child(5n + #{$n}) {
+      --kc-edge: var(--mantine-color-#{$color}-6);
+    }
+  }
+
+  .mantine-Tabs-tab {
+    font-weight: 700;
+    border-bottom-width: 5px;
+  }
+
+  .mantine-Table-thead .mantine-Table-th {
+    border-bottom: 3px solid var(--kc-ink);
+    font-weight: 700;
+  }
+  /* #endregion */
+
+  /* #region Form controls */
+  .mantine-Input-input {
+    --input-bg: var(--kc-card);
+    border-width: 2px;
+  }
+
+  .mantine-InputWrapper-label {
+    font-weight: 700;
+  }
+
+  .mantine-Accordion-label {
+    font-weight: 700;
+  }
+  /* #endregion */
+
+  /* #region Chat */
+  .katechat-messages-container {
+    background-color: var(--kc-card);
+    border: 2px solid var(--app-shell-border-color);
+    box-shadow: none;
+  }
+
+  .katechat-message.katechat-message__user {
+    background-color: var(--kc-user);
+    border-block: 0;
+    border-left: 10px solid var(--kc-ochre);
+  }
+
+  .katechat-message .mantine-Avatar-placeholder {
+    background-color: var(--kc-black);
+    color: var(--kc-white);
+  }
+
+  .katechat-message__user .mantine-Avatar-placeholder {
+    background-color: var(--kc-ochre);
+    color: var(--kc-black);
+  }
+
+  .katechat-message .katechat-message-linked {
+    background-color: var(--kc-paper);
+  }
+
+  .katechat-message-content {
+    h1,
+    h2,
+    h3 {
+      font-weight: 900;
+      line-height: 1.1;
+    }
+
+    blockquote {
+      border-left: 10px solid var(--kc-ochre);
+    }
+
+    li::marker {
+      color: var(--kc-accent);
+      font-weight: 700;
+    }
+
+    a {
+      color: inherit;
+      text-decoration-color: var(--kc-accent);
+      text-decoration-thickness: 2px;
+      text-underline-offset: 4px;
+    }
+
+    .code-block,
+    > div > pre {
+      background-color: var(--kc-paper);
+      border: 2px solid var(--app-shell-border-color);
+    }
+
+    .code-header {
+      background: var(--kc-black) $paint;
+
+      &:hover {
+        background-color: #36302a;
+      }
+
+      .title,
+      .action-btn {
+        color: var(--kc-white);
+
+        &:hover {
+          color: var(--kc-ochre);
+        }
+      }
+    }
+
+    table {
+      td,
+      th,
+      tr td:last-child,
+      tr th:last-child {
+        border-width: 0;
+        border-bottom: 1px solid var(--kc-line);
+      }
+
+      tr:nth-child(2n) {
+        background-color: transparent;
+      }
+
+      thead tr,
+      tfoot tr {
+        background-color: var(--kc-shade);
+      }
+
+      thead tr th,
+      thead tr th:last-child {
+        border-bottom: 3px solid var(--kc-ink);
+        text-align: left;
+      }
+    }
+  }
+
+  /* class names of the @katechat/ui CSS modules keep their readable part */
+  [class*="chatControlsContainer"] {
+    .mantine-ActionIcon-root,
+    .mantine-Button-root,
+    .mantine-Select-input,
+    [class*="chatInputContainer"] {
+      box-shadow: none;
+    }
+
+    [class*="chatInputContainer"] {
+      background-color: var(--kc-card);
+      border: 2px solid var(--app-shell-border-color);
+
+      &:focus-within {
+        border-color: var(--kc-accent);
+      }
+    }
+
+    [class*="promptModeText"] {
+      @include headline;
+      font-size: clamp(1.75rem, 4.5vw, 3rem);
+      text-wrap: balance;
+      /* the component sets the dimmed colour inline */
+      color: var(--kc-ink) !important;
+      background: none;
+      -webkit-text-fill-color: currentColor;
+      animation: none;
+      opacity: 1;
+
+      &::before {
+        content: "";
+        display: block;
+        width: 6rem;
+        height: 6rem;
+        margin: 0 auto 1.25rem;
+        background: url("./mark.svg") center / contain no-repeat;
+      }
+    }
+  }
+  /* #endregion */
+}

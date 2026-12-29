@@ -1,20 +1,5 @@
 import React, { useMemo } from "react";
-import {
-  Container,
-  Title,
-  Text,
-  Stack,
-  Group,
-  Button,
-  Paper,
-  Image,
-  ActionIcon,
-  Tooltip,
-  SimpleGrid,
-  ThemeIcon,
-  Anchor,
-  Divider,
-} from "@mantine/core";
+import { Title, Text, Stack, Group, Button, ActionIcon, Tooltip, Anchor } from "@mantine/core";
 import {
   IconLogin,
   IconUserPlus,
@@ -33,7 +18,9 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getClientConfig, getClientNavLinks, NavLinkIcon } from "@/global-config";
 import { OAuthButtons } from "@/components/auth";
-import logo from "@/assets/logo.png";
+import { HeroArt } from "@/components/common/HeroArt";
+
+import classes from "./Home.module.scss";
 
 const renderNavIcon = (icon: NavLinkIcon, size = 24) => {
   switch (icon) {
@@ -65,78 +52,77 @@ const Home: React.FC = () => {
   ];
 
   return (
-    <Container size="md" my={40}>
-      <Stack gap="xl" align="center">
-        {/* Hero Section */}
-        <Stack align="center" gap="md">
-          <Title order={1} ta="center">
+    <>
+      <section className={classes.hero}>
+        <div>
+          <Title order={1} className={classes.headline}>
             {appTitle}
           </Title>
-          <Text size="lg" c="dimmed" ta="center" maw={600}>
-            {t("home.subtitle")}
-          </Text>
-        </Stack>
+          <Text className={classes.subtitle}>{t("home.subtitle")}</Text>
+          <Group gap="md">
+            <Button size="lg" leftSection={<IconLogin size={20} />} onClick={() => navigate("/login")}>
+              {t("auth.signIn")}
+            </Button>
+            <Button
+              size="lg"
+              variant="default"
+              leftSection={<IconUserPlus size={20} />}
+              onClick={() => navigate("/register")}
+            >
+              {t("auth.register")}
+            </Button>
+          </Group>
+        </div>
+        <HeroArt />
+      </section>
 
-        {/* App Description */}
-        <Paper withBorder shadow="sm" p="xl" radius="md" w="100%">
-          <Stack gap="md">
-            <Title order={3} ta="center">
-              {t("home.aboutTitle", { appTitle })}
-            </Title>
-            <Text ta="center">{t("home.aboutText", { appTitle })}</Text>
-          </Stack>
-        </Paper>
+      {/* App Description */}
+      <section className={[classes.band, classes.about].join(" ")}>
+        <div className={classes.columns}>
+          <Title order={2}>{t("home.aboutTitle", { appTitle })}</Title>
+          <Text size="lg">{t("home.aboutText", { appTitle })}</Text>
+        </div>
+      </section>
 
-        {/* Features Grid */}
-        <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="lg" w="100%">
-          {features.map(({ icon: Icon, key }) => (
-            <Paper key={key} withBorder shadow="xs" p="lg" radius="md">
-              <Stack align="center" gap="sm">
-                <ThemeIcon size={48} radius="md" variant="light">
-                  <Icon size={28} />
-                </ThemeIcon>
-                <Text fw={500} ta="center">
-                  {t(`home.features.${key}`)}
-                </Text>
-                <Text size="sm" c="dimmed" ta="center">
-                  {t(`home.features.${key}Desc`)}
-                </Text>
-              </Stack>
-            </Paper>
-          ))}
-        </SimpleGrid>
+      {/* Features Grid */}
+      <div className={classes.features}>
+        {features.map(({ icon: Icon, key }) => (
+          <article key={key} className={classes.feature}>
+            <Icon size={56} stroke={1.75} />
+            <Title order={3}>{t(`home.features.${key}`)}</Title>
+            <Text>{t(`home.features.${key}Desc`)}</Text>
+          </article>
+        ))}
+      </div>
 
-        {/* Data Usage Transparency */}
-        <Paper withBorder shadow="sm" p="xl" radius="md" w="100%">
-          <Stack gap="md">
-            <Title order={3} ta="center">
-              {t("home.dataUsageTitle")}
-            </Title>
-            <Text ta="center">{t("home.dataUsageText", { appTitle })}</Text>
-          </Stack>
-        </Paper>
+      {/* Data Usage Transparency */}
+      <section className={classes.band}>
+        <div className={classes.columns}>
+          <Title order={2}>{t("home.dataUsageTitle")}</Title>
+          <Text size="lg">{t("home.dataUsageText", { appTitle })}</Text>
+        </div>
+      </section>
 
-        {/* Auth Section */}
-        <Paper withBorder shadow="md" p="xl" radius="md" w="100%">
-          <Stack gap="md" align="stretch">
-            <Title order={3}>{t("home.getStarted")}</Title>
-            <Text ta="center" c="dimmed">
-              {t("home.getStartedText", { appTitle })}
-            </Text>
-
-            <Group justify="center" gap="md">
+      {/* Auth Section */}
+      <section className={[classes.band, classes.start].join(" ")}>
+        <div className={classes.columns}>
+          <Title order={2}>{t("home.getStarted")}</Title>
+          <Stack gap="lg" align="stretch">
+            <Text size="lg">{t("home.getStartedText", { appTitle })}</Text>
+            <Group gap="md">
               <Button leftSection={<IconLogin size={20} />} onClick={() => navigate("/login")}>
                 {t("auth.signIn")}
               </Button>
-              <Button variant="outline" leftSection={<IconUserPlus size={20} />} onClick={() => navigate("/register")}>
+              <Button variant="white" leftSection={<IconUserPlus size={20} />} onClick={() => navigate("/register")}>
                 {t("auth.register")}
               </Button>
             </Group>
-
             <OAuthButtons variant="filled" condensed />
           </Stack>
-        </Paper>
+        </div>
+      </section>
 
+      <Stack gap="lg" align="center" py="xl">
         {/* Nav Links */}
         {navLinks.length > 0 && (
           <Group justify="center" gap="lg">
@@ -158,8 +144,7 @@ const Home: React.FC = () => {
         )}
 
         {/* Footer Links */}
-        <Divider w="100%" />
-        <Group justify="center" gap="xl" pb="xl">
+        <Group justify="center" gap="xl">
           <Anchor component="button" size="sm" onClick={() => navigate("/privacy")}>
             {t("legal.privacyPolicy")}
           </Anchor>
@@ -168,7 +153,7 @@ const Home: React.FC = () => {
           </Anchor>
         </Group>
       </Stack>
-    </Container>
+    </>
   );
 };
 

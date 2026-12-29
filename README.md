@@ -118,6 +118,8 @@ The project consists of several parts:
   DB/S3/SQS/AWS Bedrock/OpenAI/Yandex credentials.
 - The client reads `customization.json` (current or parent folder; see `client/customization.example.json`) to override
   brand colors, font family, app title, footer links, and the chat AI-usage notice without changing code.
+- The default look (oil-paint texture, square corners, Jost) comes from the `theme` tokens in `client/src/global-config.ts`
+  (`colors`, `white`, `black`, `radius`, `fontFamily`, all overridable) and the skin in `client/src/assets/theme/painted.scss`.
 
 ## Getting Started
 

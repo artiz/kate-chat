@@ -202,7 +202,7 @@ export const AdminDashboard: React.FC = () => {
                   {statsLoading ? <Loader size="sm" /> : stats?.usersCount || 0}
                 </Text>
               </div>
-              <IconUser size="2rem" color="blue" opacity={0.6} />
+              <IconUser size="2rem" color="var(--mantine-color-blue-text)" opacity={0.6} />
             </Group>
           </Card>
         </Grid.Col>
@@ -218,7 +218,7 @@ export const AdminDashboard: React.FC = () => {
                   {statsLoading ? <Loader size="sm" /> : stats?.chatsCount || 0}
                 </Text>
               </div>
-              <IconMessage2 size="2rem" color="green" opacity={0.6} />
+              <IconMessage2 size="2rem" color="var(--mantine-color-green-text)" opacity={0.6} />
             </Group>
           </Card>
         </Grid.Col>
@@ -234,7 +234,7 @@ export const AdminDashboard: React.FC = () => {
                   {statsLoading ? <Loader size="sm" /> : stats?.modelsCount || 0}
                 </Text>
               </div>
-              <IconBrandOpenai size="2rem" color="orange" opacity={0.6} />
+              <IconBrandOpenai size="2rem" color="var(--mantine-color-orange-text)" opacity={0.6} />
             </Group>
           </Card>
         </Grid.Col>

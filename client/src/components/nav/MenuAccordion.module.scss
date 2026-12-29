@@ -1,7 +1,7 @@
 .control {
   padding: 0 1rem 0 0.5rem !important;
   margin: 0 !important;
-  color: var(--mantine-color-brand-5) !important;
+  color: var(--mantine-color-text) !important;
 }
 
 .content {
@@ -10,7 +10,9 @@
 }
 
 .label {
-  font-weight: 600 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 700 !important;
   font-size: 80%;
   padding: var(--mantine-spacing-sm) 0 !important;
   margin: 0 !important;
@@ -18,9 +20,11 @@
 
 .header {
   padding: var(--mantine-spacing-md) var(--mantine-spacing-sm) var(--mantine-spacing-sm);
-  font-weight: 600 !important;
+  font-weight: 700 !important;
   font-size: 80%;
-  color: var(--mantine-color-brand-5);
+  color: var(--mantine-color-text);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .fixedHeader {

@@ -1,18 +1,22 @@
 import React from "react";
-import { Outlet, useNavigate } from "react-router-dom";
-import { AppShell, Group, Text, ActionIcon, Tooltip, Anchor } from "@mantine/core";
-import { IconSun, IconMoon } from "@tabler/icons-react";
-import { LanguageSelector, useTheme } from "@katechat/ui";
-import { useTranslation } from "react-i18next";
-import { getClientConfig } from "@/global-config";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { AppShell, Group, Anchor } from "@mantine/core";
+import { LanguageSelector } from "@katechat/ui";
 import { SUPPORTED_LANGUAGES } from "@/i18n";
 import { OAuthButtons } from "./auth";
 import { useAppSelector } from "@/store";
+import { AppBrand } from "./common/AppBrand";
+import { HeroArt } from "./common/HeroArt";
 import { ThemeSelector } from "./common/ThemeSelector";
+
+import classes from "./SimpleLayout.module.scss";
+
+// Sign-in and account forms share the page with the painting
+const FORM_PATHS = ["/login", "/register", "/forgot-password", "/reset-password"];
 
 export const SimpleLayout: React.FC = () => {
   const navigate = useNavigate();
-  const { appTitle } = getClientConfig();
+  const { pathname } = useLocation();
   const { isAuthenticated } = useAppSelector(state => state.auth);
 
   return (
@@ -21,9 +25,7 @@ export const SimpleLayout: React.FC = () => {
         <Group h="100%" px="md" justify="space-between">
           <Group>
             <Anchor onClick={() => navigate("/")} underline="never" c="inherit">
-              <Text size="lg" fw={700}>
-                {appTitle}
-              </Text>
+              <AppBrand />
             </Anchor>
           </Group>
           <Group gap="0">
@@ -34,7 +36,18 @@ export const SimpleLayout: React.FC = () => {
         </Group>
       </AppShell.Header>
       <AppShell.Main>
-        <Outlet />
+        {FORM_PATHS.includes(pathname) ? (
+          <div className={classes.split}>
+            <div className={classes.form}>
+              <Outlet />
+            </div>
+            <div className={classes.art}>
+              <HeroArt />
+            </div>
+          </div>
+        ) : (
+          <Outlet />
+        )}
       </AppShell.Main>
     </AppShell>
   );

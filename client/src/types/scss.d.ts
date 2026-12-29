@@ -5,6 +5,11 @@ declare module "*.scss" {
   export default content;
 }
 
+declare module "*.svg" {
+  const value: string;
+  export default value;
+}
+
 declare module "*.png" {
   const value: string;
   export default value;
