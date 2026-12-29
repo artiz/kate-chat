@@ -1,0 +1,28 @@
+.disc {
+  overflow: visible;
+  transition: transform 0.4s;
+}
+
+/* the dark half swaps sides with the theme */
+.dark {
+  transform: rotate(180deg);
+}
+
+.sun {
+  fill: #f0b323;
+}
+
+.half {
+  fill: var(--mantine-color-text);
+}
+
+.ray {
+  stroke: #d2321b;
+  stroke-width: 4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .disc {
+    transition: none;
+  }
+}

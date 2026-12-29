@@ -4,6 +4,13 @@
 @import url("https://fonts.googleapis.com/css2?family=Fira+Code:wght@300..700&display=swap");
 @import url("https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,100..900;1,100..900&display=swap");
 
+/* Headline and text face; Noto Sans above only fills in the glyphs Jost lacks */
+@import "@fontsource/jost/400.css";
+@import "@fontsource/jost/400-italic.css";
+@import "@fontsource/jost/500.css";
+@import "@fontsource/jost/700.css";
+@import "@fontsource/jost/900.css";
+
 /* Import Mantine styles */
 @import "@mantine/core/styles.css";
 @import "@mantine/notifications/styles.css";
