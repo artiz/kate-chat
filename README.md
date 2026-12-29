@@ -356,6 +356,14 @@ KateChat includes an admin dashboard for managing users and viewing system stati
    - Check the [AWS Bedrock documentation](https://docs.aws.amazon.com/bedrock/latest/userguide/models-regions.html) for model availability by region
    - Make sure to set the `AWS_BEDROCK_REGION` to a region that supports your desired models
 
+7. **Allow Data Retention for Models That Require It** (optional)
+   - Claude Fable 5, 5.1, 5.2 and Opus 5.6 fail with `data retention mode 'default' is not available for this model` until the AWS account opts in
+   - Opting in lets AWS keep the inputs and outputs of these models for up to 30 days for review, see [Data retention](https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html)
+   - The setting is per region, has no console page, and needs the `bedrock:PutAccountDataRetention` permission and a recent AWS CLI:
+     ```
+     aws bedrock put-account-data-retention --mode aws_review --region us-east-1
+     ```
+
 ### OpenAI API connection
 
 1. **Create an OpenAI Account**

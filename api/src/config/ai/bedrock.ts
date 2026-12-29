@@ -45,6 +45,9 @@ export const AWS_BEDROCK_THINKING_MAX_TOKENS = 32000;
 // rejects it; the provider then retries with the limit the error names and remembers it.
 export const AWS_BEDROCK_UNLIMITED_OUTPUT_TOKENS = 64000;
 
+export const BEDROCK_DATA_RETENTION_DOCS_URL =
+  "https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html";
+
 /** The model's output limit from Bedrock's error for too many requested tokens, if it names one. */
 export function outputLimitFromError(error: unknown, requested: number): number | undefined {
   const message = error instanceof Error ? error.message : String(error ?? "");

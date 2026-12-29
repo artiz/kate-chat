@@ -70,6 +70,7 @@ import { globalConfig } from "@/global-config";
 import {
   AWS_BEDROCK_MAX_THINKING_BUDGET,
   AWS_BEDROCK_THINKING_MAX_TOKENS,
+  BEDROCK_DATA_RETENTION_DOCS_URL,
   AWS_BEDROCK_UNLIMITED_OUTPUT_TOKENS,
   outputLimitFromError,
   AWS_BEDROCK_MIN_THINKING_BUDGET,
@@ -173,7 +174,7 @@ export class BedrockApiProvider extends BaseApiProvider {
         response = await this.bedrockClient.send(command);
       } catch (error: unknown) {
         if (this.learnOutputLimit(request, input, error)) continue;
-        throw error;
+        throw this.explainError(error);
       }
       const { modelResponse, stopReason, toolUse = [] } = this.parseConverseResponse(response, request);
 
@@ -298,7 +299,7 @@ export class BedrockApiProvider extends BaseApiProvider {
             logger.error({ response: (error as any).$response }, "Detailed error response from AWS Bedrock");
           }
 
-          await callbacks.onError(error instanceof Error ? error : new Error(getErrorMessage(error)));
+          await callbacks.onError(this.explainError(error));
           break;
         }
 
@@ -474,6 +475,22 @@ export class BedrockApiProvider extends BaseApiProvider {
     logger.info({ modelId: input.modelId, limit }, "Learned the model's output limit");
     BedrockApiProvider.outputLimits.set(input.modelId, limit);
     return true;
+  }
+
+  /**
+   * Some models (Claude Fable 5, Opus 5.6) only run once the AWS account allows data retention
+   * for review. No request parameter sets that, and it is the account owner's choice: say how.
+   */
+  private explainError(error: unknown): Error {
+    const message = getErrorMessage(error);
+    if (/data retention mode '\w+' is not available/.test(message)) {
+      return new Error(
+        `${message}. This model needs the AWS account to allow data retention for review (mode "aws_review") ` +
+          `in the region in use: ${BEDROCK_DATA_RETENTION_DOCS_URL}`,
+        { cause: error }
+      );
+    }
+    return error instanceof Error ? error : new Error(message);
   }
 
   isInputTooLargeError(error: Error): boolean {
@@ -1044,7 +1061,6 @@ export class BedrockApiProvider extends BaseApiProvider {
         (request.outputUnlimited
           ? BedrockApiProvider.outputLimits.get(modelId) || AWS_BEDROCK_UNLIMITED_OUTPUT_TOKENS
           : undefined),
-      stopSequences: [],
     };
     if (supportsTemperature) {
       inferenceConfig.temperature = temperature;
