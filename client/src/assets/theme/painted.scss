@@ -322,6 +322,10 @@ $paint: url("./paint.avif");
     color: var(--kc-black);
   }
 
+  .katechat-message-footer .mantine-ActionIcon-root:hover {
+    background-color: transparent;
+  }
+
   .katechat-message .katechat-message-linked {
     background-color: var(--kc-paper);
   }
