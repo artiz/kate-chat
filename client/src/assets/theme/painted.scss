@@ -479,7 +479,7 @@ $paint: url("./paint.avif");
 
     [class*="promptModeText"] {
       @include headline;
-      font-size: clamp(1.75rem, 4.5vw, 3rem);
+      font-size: clamp(1.5rem, 4.5vw, 2rem);
       text-wrap: balance;
       /* the component sets the dimmed colour inline */
       color: var(--kc-ink) !important;
