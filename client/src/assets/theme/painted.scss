@@ -344,12 +344,12 @@ $paint: url("./paint.avif");
     box-shadow: none;
   }
 
-  /* scroll to the last message: a twin of the auto-scroll button under the chat */
+  /* scroll to the last message: shaped as the auto-scroll button under the chat, but green */
   .katechat-anchor {
     width: 28px;
     height: 28px;
     border-radius: 0;
-    background: var(--mantine-primary-color-filled) $paint;
+    background: var(--mantine-color-green-filled) $paint;
     opacity: 1;
 
     &:hover {
