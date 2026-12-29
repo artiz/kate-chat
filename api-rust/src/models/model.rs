@@ -289,6 +289,29 @@ pub struct GqlAmount {
     pub currency: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, Insertable)]
+#[diesel(table_name = models)]
+pub struct NewModel {
+    pub id: String,
+    pub name: String,
+    pub model_id: String,
+    pub description: Option<String>,
+    pub user_id: Option<String>,
+    pub provider: Option<String>,
+    pub api_provider: String,
+    pub type_: String,
+    pub streaming: bool,
+    pub image_input: bool,
+    pub max_input_tokens: Option<i32>,
+    pub tools: Option<String>,
+    pub features: Option<String>,
+    pub custom_settings: Option<String>,
+    pub is_active: bool,
+    pub is_custom: bool,
+    pub created_at: NaiveDateTime,
+    pub updated_at: NaiveDateTime,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -319,27 +342,4 @@ mod tests {
         assert_eq!(parse_string_list(&Some("".to_string())), None);
         assert_eq!(parse_string_list(&None), None);
     }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, Insertable)]
-#[diesel(table_name = models)]
-pub struct NewModel {
-    pub id: String,
-    pub name: String,
-    pub model_id: String,
-    pub description: Option<String>,
-    pub user_id: Option<String>,
-    pub provider: Option<String>,
-    pub api_provider: String,
-    pub type_: String,
-    pub streaming: bool,
-    pub image_input: bool,
-    pub max_input_tokens: Option<i32>,
-    pub tools: Option<String>,
-    pub features: Option<String>,
-    pub custom_settings: Option<String>,
-    pub is_active: bool,
-    pub is_custom: bool,
-    pub created_at: NaiveDateTime,
-    pub updated_at: NaiveDateTime,
 }

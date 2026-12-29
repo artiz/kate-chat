@@ -137,7 +137,7 @@ fn cosine_similarity(a: &[f32], b: &[f32]) -> Option<f32> {
         norm_b += y * y;
     }
     let denominator = norm_a.sqrt() * norm_b.sqrt();
-    (denominator > 0.0).then(|| dot / denominator)
+    (denominator > 0.0).then_some(dot / denominator)
 }
 
 /// Structured-answer schema embedded into the system prompt (Node's

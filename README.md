@@ -15,7 +15,7 @@ Experience KateChat in action with our live demo:
 ### Getting Started with Demo
 
 To interact with all supported AI models in the demo, you'll need to provide your own API keys for:
-- **AWS Bedrock** - Access to Claude, Llama, and other models
+- **AWS Bedrock** - Access to Claude, Nova, GPT, Grok, and other models
 - **OpenAI** - GPT-4, GPT-5, and other OpenAI models  
 - **Yandex AI** - YandexGPT and other Yandex models
 
@@ -47,7 +47,7 @@ To interact with all supported AI models in the demo, you'll need to provide you
   * Voice-to-voice demo for OpenAI realtime WebRTC API.
 - External users authentication (email/password, [Google OAuth, GitHub OAuth](/docs/oauth-setup.md))
 - Support for various LLM model Providers:
-  - AWS Bedrock (Amazon, Anthropic, Meta, Mistral, AI21, Cohere...)
+  - AWS Bedrock (Amazon, Anthropic, OpenAI, xAI, Mistral, Qwen, DeepSeek, Cohere...)
   - OpenAI
   - [Yandex AI](https://yandex.cloud/en/docs/foundation-models/concepts/generation/models) with OpenAI protocol 
 - Custom OpenAI-compatible REST API endpoints support (Deepseek, local [Ollama](https://ollama.com/), etc.).

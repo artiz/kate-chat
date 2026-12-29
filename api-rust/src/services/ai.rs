@@ -39,10 +39,10 @@ impl ApiProvider {
     }
 }
 
-impl TryFrom<&str> for ApiProvider {
-    type Error = AppError;
+impl std::str::FromStr for ApiProvider {
+    type Err = AppError;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value {
             "AWS_BEDROCK" => Ok(ApiProvider::AwsBedrock),
             "OPEN_AI" => Ok(ApiProvider::OpenAi),
@@ -58,7 +58,7 @@ impl TryFrom<&str> for ApiProvider {
 
 impl From<String> for ApiProvider {
     fn from(value: String) -> Self {
-        ApiProvider::try_from(value.as_str()).unwrap_or(ApiProvider::CustomRestApi)
+        value.parse().unwrap_or(ApiProvider::CustomRestApi)
     }
 }
 
@@ -523,7 +523,7 @@ impl AIService {
     /// carry their endpoint/key/protocol in `custom_settings`; everything
     /// else routes by `api_provider` alone.
     pub fn get_provider_for_model(&self, model: &Model) -> Result<AIProviderWrapper, AppError> {
-        let api_provider = ApiProvider::try_from(model.api_provider.as_str())?;
+        let api_provider: ApiProvider = model.api_provider.parse()?;
         if api_provider == ApiProvider::CustomRestApi {
             if !self.config.is_provider_enabled("CUSTOM_REST_API") {
                 return Err(AppError::BadRequest(
